@@ -31,13 +31,13 @@ public class PatientController {
 
     // Cheat: Patient dashboard asks for one profile by ID; the service will load the patient and related profile details.
     @GetMapping("/{patientId}")
-    public ResponseEntity<?> getPatient(@PathVariable int patientId) {
+    public ResponseEntity<?> getPatient(@PathVariable String patientId) {
         return ResponseEntity.ok(patientService.getPatient(patientId));
     }
 
     // Cheat: Patient profile edits come here; the service will validate the changes and update the patient record.
     @PutMapping("/{patientId}")
-    public ResponseEntity<?> updatePatient(@PathVariable int patientId,
+    public ResponseEntity<?> updatePatient(@PathVariable String patientId,
                                                               @Valid @RequestBody PatientUpdateRequestDTO request) {
         return ResponseEntity.ok(patientService.updatePatient(patientId, request));
     }

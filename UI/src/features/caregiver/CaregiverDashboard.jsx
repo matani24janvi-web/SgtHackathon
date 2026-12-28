@@ -28,6 +28,7 @@ import DocumentUploadModal from '../shared/DocumentUploadModal.jsx';
 import VerificationScreen from '../shared/VerificationScreen.jsx';
 import ReportSummaryCard from '../shared/ReportSummaryCard.jsx';
 import HealthReportModal from '../shared/HealthReportModal.jsx';
+import FamilyVoiceReminder from '../shared/FamilyVoiceReminder.jsx';
 import AddMedicineModal from './AddMedicineModal.jsx';
 import ManagePatientModal from './ManagePatientModal.jsx';
 import { calculateAdherence, getDaysRemaining } from '../../utils/helpers.js';
@@ -47,6 +48,7 @@ export default function CaregiverDashboard({
   onAddMedicine,
   onAddPatient,
   onAddCaregiverLink,
+  onSaveFamilyVoiceClip,
 }) {
   const t = getText(lang);
   const [activeTab, setActiveTab] = useState('home');
@@ -442,6 +444,13 @@ export default function CaregiverDashboard({
                 {t.addMedicine}
               </Button>
             </div>
+
+            <FamilyVoiceReminder
+              patientId={patient.id}
+              clip={patient.familyVoiceClip}
+              mode="caregiver"
+              onSave={(clipDataUrl) => onSaveFamilyVoiceClip(patient.id, clipDataUrl)}
+            />
 
             <DoseTimeline
               medicines={patient.medicines}

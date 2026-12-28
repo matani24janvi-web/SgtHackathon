@@ -13,7 +13,7 @@ public class CommunicationController {
     @Autowired
     CommunicationService communicationService;
 
-    // Cheat: Caregiver group-call participants go to CommunicationService and then the configured call provider.
+    // Cheat: Caregiver group-call numbers go to CommunicationService, which asks Twilio to connect them live.
     @PostMapping("/group-calls")
     public ResponseEntity<?> startGroupCall(@Valid @RequestBody GroupCallRequestDTO request) {
         return ResponseEntity.ok(communicationService.startGroupCall(request));

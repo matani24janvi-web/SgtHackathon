@@ -6,7 +6,9 @@ import com.sgt.easycare.dto.PatientLoginRequestDTO;
 import com.sgt.easycare.exception.ResourceNotFoundException;
 import com.sgt.easycare.repository.PatientRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
 
@@ -15,29 +17,32 @@ public class PatientService {
     @Autowired
     PatientRepository patientRepository;
 
-    // Cheat: Passes the patient login ID and PIN to PatientRepository for credential verification.
+    // Cheat: Loads the patient's account by email, verifies its saved hash, and removes that hash from the response.
     public Map<String, Object> login(PatientLoginRequestDTO request) {
-        return patientRepository.login(request);
+        Map<String, Object> account = patientRepository.loginAccount(request.getEmail());
+        if (account == null || !PasswordHasher.matches(request.getPassword(), (String) account.get("password_hash"))) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Email or password is incorrect");
+        }
+        account.remove("password_hash");
+        return account;
     }
 
-    // Cheat: Checks hospital profile basics, then sends the profile fields to PatientRepository for SQL insert.
+    // Cheat: Hashes the new patient's password before PatientRepository inserts the account and profile.
     public Map<String, Object> createHospitalPatient(PatientCreateRequestDTO request) {
-        if (request.getAge() == null || request.getAge() < 1 || request.getAge() > 120) {
-            throw new IllegalArgumentException("Age must be between 1 and 120");
-        }
-        return patientRepository.createHospitalPatient(request);
+        return patientRepository.createHospitalPatient(request, PasswordHasher.hash(request.getPassword()));
     }
 
     // Cheat: Sends the requested patient ID to PatientRepository and reports a missing profile clearly.
-    public Map<String, Object> getPatient(int patientId) {
+    public Map<String, Object> getPatient(String patientId) {
         Map<String, Object> patient = patientRepository.findById(patientId);
         if (patient == null) throw new ResourceNotFoundException("Patient not found");
         return patient;
     }
 
     // Cheat: Checks the patient ID and passes edited profile fields to PatientRepository for SQL update.
-    public Map<String, Object> updatePatient(int patientId, PatientUpdateRequestDTO request) {
-        if (patientId <= 0) throw new IllegalArgumentException("Patient ID must be positive");
-        return patientRepository.update(patientId, request);
+    public Map<String, Object> updatePatient(String patientId, PatientUpdateRequestDTO request) {
+        Map<String, Object> updated = patientRepository.update(patientId, request);
+        if (updated == null) throw new ResourceNotFoundException("Patient not found");
+        return updated;
     }
 }

@@ -14,10 +14,10 @@ public class EmergencyContactService {
     EmergencyContactRepository emergencyContactRepository;
 
     // Cheat: Loads the patient's saved emergency contacts for the profile and SOS UI.
-    public List<Map<String, Object>> getContacts(int patientId) { return emergencyContactRepository.getContacts(patientId); }
+    public List<Map<String, Object>> getContacts(String patientId) { return emergencyContactRepository.getContacts(patientId); }
 
     // Cheat: Checks the contact fields and passes the new emergency contact to EmergencyContactRepository.
-    public Map<String, Object> addContact(int patientId, EmergencyContactRequestDTO request) {
+    public Map<String, Object> addContact(String patientId, EmergencyContactRequestDTO request) {
         if (request.getPhone() == null || request.getPhone().isBlank()) {
             throw new IllegalArgumentException("Emergency contact phone is required");
         }
@@ -25,7 +25,7 @@ public class EmergencyContactService {
     }
 
     // Cheat: Records an SOS request; actual call/SMS delivery will use a configured integration later.
-    public Map<String, Object> sendSos(int patientId) {
-        throw new com.sgt.easycare.exception.IntegrationNotConfiguredException("Emergency notification");
+    public Map<String, Object> sendSos(String patientId) {
+        return emergencyContactRepository.sendSos(patientId);
     }
 }

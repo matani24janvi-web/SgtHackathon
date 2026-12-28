@@ -21,7 +21,7 @@ public class SupportCommunityController {
 
     // Cheat: Caregiver's new post goes through SupportCommunityService to SupportCommunityRepository.
     @PostMapping
-    public ResponseEntity<?> addPost(@RequestParam int caregiverId,
+    public ResponseEntity<?> addPost(@RequestParam String caregiverId,
                                      @Valid @RequestBody SupportPostRequestDTO request) {
         return ResponseEntity.ok(supportCommunityService.addPost(caregiverId, request));
     }

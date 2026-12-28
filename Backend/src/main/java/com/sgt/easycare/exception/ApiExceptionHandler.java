@@ -39,6 +39,13 @@ public class ApiExceptionHandler {
                 .body(Map.of("message", exception.getMessage()));
     }
 
+    // Cheat: Returns a gateway error when Twilio rejects a request or cannot be reached.
+    @ExceptionHandler(NotificationDeliveryException.class)
+    public ResponseEntity<Map<String, String>> handleNotificationDelivery(NotificationDeliveryException exception) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
     // Cheat: Turns service-level input checks into a readable 400 response.
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException exception) {

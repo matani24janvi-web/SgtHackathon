@@ -3,8 +3,8 @@ spring:
     name: easycare-backend
 
   datasource:
-    # Temporary local defaults. Update the database name and credentials after the schema is agreed.
-    url: ${DB_URL:jdbc:mysql://localhost:3306/easycare}
+    # Connects Spring Boot to the local Medical Report Companion database.
+    url: ${DB_URL:jdbc:mysql://localhost:3306/medical_report_companion}
     username: ${DB_USERNAME:root}
     password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -14,3 +14,11 @@ spring:
 
 server:
   port: ${SERVER_PORT:8081}
+
+twilio:
+  account-sid: ${TWILIO_ACCOUNT_SID:}
+  auth-token: ${TWILIO_AUTH_TOKEN:}
+  from-number: ${TWILIO_FROM_NUMBER:}
+  whatsapp-from: ${TWILIO_WHATSAPP_FROM:whatsapp:+17372508034}
+  whatsapp-content-sid: ${TWILIO_WHATSAPP_CONTENT_SID:HXfe5ab5f00277942d4d4200328b4d403c}
+  public-base-url: ${TWILIO_PUBLIC_BASE_URL:}

@@ -17,7 +17,7 @@ public class SupportCommunityService {
     public List<Map<String, Object>> getPosts() { return supportCommunityRepository.getPosts(); }
 
     // Cheat: Validates a caregiver post and passes it to SupportCommunityRepository.
-    public Map<String, Object> addPost(int caregiverId, SupportPostRequestDTO request) {
+    public Map<String, Object> addPost(String caregiverId, SupportPostRequestDTO request) {
         return supportCommunityRepository.addPost(caregiverId, request);
     }
 }

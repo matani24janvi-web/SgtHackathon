@@ -1,6 +1,8 @@
 # Database Schema
 
-This folder is for the database member's schema work. The ERD below is an initial reference, not an approved final schema. Please compare it with the problem statement and the UI/backend contract before committing the final SQL.
+The current MySQL 8 schema and synthetic demo data are in [`medical_report_companion_mysql.sql`](medical_report_companion_mysql.sql). The script creates the `medical_report_companion` database and 16 tables.
+
+Running the full setup script again drops and recreates those tables before inserting the demo rows. Back up any local data before rerunning it.
 
 ## Reference images
 
@@ -8,8 +10,8 @@ This folder is for the database member's schema work. The ERD below is an initia
 - [Patient and caregiver workflow](reference/role-workflow.png)
 - [Document extraction and verification flow](reference/document-extraction-flow.png)
 
-## Expected handoff
+## Current integration gaps
 
-Add the reviewed ERD and SQL setup script here. Keep sample/demo data synthetic and separate from table-creation SQL when practical. Document important choices such as ownership/consent, document storage, extracted values, user-confirmed values, reminder schedules, and dose-action history.
-
-See [`../docs/schema-notes.md`](../docs/schema-notes.md) for current assumptions and open decisions.
+- The SQL does not include notification preference or support community post tables.
+- External OCR, messaging, and calling integrations are not part of the database schema.
+- The SQL includes only synthetic demo people and records. Keep any additional demo data synthetic.

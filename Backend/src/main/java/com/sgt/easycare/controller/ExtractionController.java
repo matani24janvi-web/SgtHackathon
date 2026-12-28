@@ -17,19 +17,19 @@ public class ExtractionController {
 
     // Cheat: Upload flow asks the service to start extraction; provider setup is handled below the controller.
     @PostMapping("/run")
-    public ResponseEntity<?> startExtraction(@PathVariable int documentId) {
+    public ResponseEntity<?> startExtraction(@PathVariable String documentId) {
         return ResponseEntity.ok(extractionService.startExtraction(documentId));
     }
 
     // Cheat: Review screen asks for extracted candidates and confidence flags; the service will return them without guessing values.
     @GetMapping
-    public ResponseEntity<?> getExtraction(@PathVariable int documentId) {
+    public ResponseEntity<?> getExtraction(@PathVariable String documentId) {
         return ResponseEntity.ok(extractionService.getReview(documentId));
     }
 
     // Cheat: User corrections and confirmation come here; the service will save only the confirmed fields.
     @PutMapping("/confirm")
-    public ResponseEntity<?> confirmExtraction(@PathVariable int documentId,
+    public ResponseEntity<?> confirmExtraction(@PathVariable String documentId,
                                                                   @Valid @RequestBody ExtractionConfirmRequestDTO request) {
         return ResponseEntity.ok(extractionService.confirm(documentId, request));
     }

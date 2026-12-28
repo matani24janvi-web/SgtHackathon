@@ -9,4 +9,5 @@ public class ReportShareRequestDTO {
     private Integer expiresInMinutes;
     private String recipientName;
     private String recipientContact;
+    private String accessType;
 }

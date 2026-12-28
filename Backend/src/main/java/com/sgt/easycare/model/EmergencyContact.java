@@ -6,8 +6,8 @@ import lombok.Setter;
 @Getter
 @Setter
 public class EmergencyContact {
-    private Integer contactId;
-    private Integer patientId;
+    private String contactId;
+    private String patientId;
     private String name;
     private String relation;
     private String phone;

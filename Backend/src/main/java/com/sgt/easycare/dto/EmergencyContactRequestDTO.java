@@ -12,4 +12,5 @@ public class EmergencyContactRequestDTO {
     private String relation;
     @NotBlank
     private String phone;
+    private Integer priorityOrder;
 }

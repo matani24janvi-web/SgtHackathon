@@ -1,5 +1,6 @@
 package com.sgt.easycare.dto;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
@@ -8,7 +9,9 @@ import lombok.Setter;
 @Setter
 public class PatientLoginRequestDTO {
     @NotBlank
-    private String loginId;
+    @Email
+    private String email;
+
     @NotBlank
-    private String pin;
+    private String password;
 }

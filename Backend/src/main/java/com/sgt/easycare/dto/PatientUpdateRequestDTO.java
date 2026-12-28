@@ -3,14 +3,18 @@ package com.sgt.easycare.dto;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
+
 @Getter
 @Setter
 public class PatientUpdateRequestDTO {
     private String name;
-    private Integer age;
+    private LocalDate dateOfBirth;
+    private String gender;
     private String bloodGroup;
     private String medicalHistory;
     private String allergies;
-    private String doctorName;
-    private String hospitalName;
+    private String preferredLanguage;
+    private String hospitalId;
+    private String doctorId;
 }

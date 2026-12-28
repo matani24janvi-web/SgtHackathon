@@ -84,6 +84,14 @@ export default function App() {
     showToast(`${newMed.name} reminder activated`);
   }
 
+  // Cheat: Saves the caregiver's recorded family voice clip on the selected patient in this browser's demo data.
+  function handleSaveFamilyVoiceClip(patientId, clipDataUrl) {
+    setPatients((prev) => prev.map((pat) =>
+      pat.id === patientId ? { ...pat, familyVoiceClip: clipDataUrl } : pat
+    ));
+    showToast('Family voice reminder saved');
+  }
+
   // Cheat: Links an extra family caregiver with consent permissions to a patient.
   function handleAddCaregiverLink(patientId, caregiverObj) {
     setPatients((prev) =>
@@ -273,6 +281,7 @@ export default function App() {
           onAddMedicine={handleAddMedicine}
           onAddPatient={handleAddPatient}
           onAddCaregiverLink={handleAddCaregiverLink}
+          onSaveFamilyVoiceClip={handleSaveFamilyVoiceClip}
         />
       )}
     </>

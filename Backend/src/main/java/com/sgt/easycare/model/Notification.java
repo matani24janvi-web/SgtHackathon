@@ -8,10 +8,15 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class Notification {
-    private Integer notificationId;
-    private Integer patientId;
+    private String notificationId;
+    private String patientId;
+    private String recipientUserId;
+    private String doseLogId;
+    private String notificationType;
     private String channel;
     private String message;
-    private String status;
+    private String deliveryStatus;
+    private LocalDateTime scheduledAt;
+    private LocalDateTime sentAt;
     private LocalDateTime createdAt;
 }

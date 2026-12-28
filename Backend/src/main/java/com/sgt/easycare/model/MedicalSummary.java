@@ -8,7 +8,7 @@ import java.util.List;
 @Getter
 @Setter
 public class MedicalSummary {
-    private Integer reportId;
+    private String reportId;
     private String language;
     private String summaryText;
     private Boolean consultDoctorPrompt;

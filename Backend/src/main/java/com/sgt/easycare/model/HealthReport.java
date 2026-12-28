@@ -8,8 +8,14 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class HealthReport {
-    private Integer reportId;
-    private Integer patientId;
+    private String reportId;
+    private String patientId;
+    private String documentId;
+    private String generatedBy;
+    private String summary;
+    private String language;
+    private String reportUrl;
+    private String reportType;
     private String status;
     private LocalDateTime generatedAt;
 }

@@ -8,7 +8,11 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class ReportShare {
-    private Integer reportId;
-    private String shareToken;
+    private String shareId;
+    private String patientId;
+    private String createdBy;
+    private String tokenHash;
+    private String accessType;
     private LocalDateTime expiresAt;
+    private Boolean revoked;
 }

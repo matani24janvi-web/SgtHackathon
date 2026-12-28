@@ -6,7 +6,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class Caregiver {
-    private Integer caregiverId;
+    private String caregiverId;
     private String name;
     private String email;
     private String phone;

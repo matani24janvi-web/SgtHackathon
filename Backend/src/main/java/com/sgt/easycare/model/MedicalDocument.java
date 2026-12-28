@@ -8,10 +8,13 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class MedicalDocument {
-    private Integer documentId;
-    private Integer patientId;
+    private String documentId;
+    private String patientId;
+    private String uploadedBy;
     private String fileName;
+    private String fileUrl;
     private String documentType;
-    private String status;
+    private java.time.LocalDate documentDate;
+    private String processingStatus;
     private LocalDateTime uploadedAt;
 }

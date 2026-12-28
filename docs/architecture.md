@@ -17,16 +17,16 @@ Patient or caregiver browser
 React UI (UI/)
   screens, forms, review, reminders, trends
         |
-        | agreed HTTP/JSON contract (draft in frontend-backend-contract.md)
+        | HTTP/JSON contract (mapped in frontend-backend-contract.md)
         v
 Spring Boot API (Backend/; feature-layer contracts created, SQL pending final schema)
-  controllers -> services -> repositories
+  controllers -> services -> JdbcTemplate repositories
         |
         v
-MySQL database (schema owned in Database/)
+MySQL database (schema in Database/medical_report_companion_mysql.sql)
 ```
 
-Document extraction and language-summary providers are implementation choices still to be decided. Regardless of provider, low-confidence fields need explicit flags and user confirmation before persistence or reminder creation.
+Database-backed flows use the supplied SQL schema. OCR, external message delivery, and group calling still need providers. Low-confidence fields need explicit flags and user confirmation before persistence or reminder creation.
 
 ## Current UI navigation
 

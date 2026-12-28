@@ -8,12 +8,15 @@ import java.time.LocalDate;
 @Getter
 @Setter
 public class LabResult {
-    private Integer labResultId;
-    private Integer patientId;
-    private String metric;
+    private String labResultId;
+    private String patientId;
+    private String documentId;
+    private String testName;
     private Double value;
+    private String textualValue;
     private String unit;
-    private String referenceRange;
-    private LocalDate reportDate;
-    private Boolean userConfirmed;
+    private Double referenceMin;
+    private Double referenceMax;
+    private LocalDate testDate;
+    private String verificationStatus;
 }

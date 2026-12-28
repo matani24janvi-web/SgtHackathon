@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @Setter
 public class SupportPost {
     private Integer postId;
-    private Integer caregiverId;
+    private String caregiverId;
     private String message;
     private LocalDateTime createdAt;
 }

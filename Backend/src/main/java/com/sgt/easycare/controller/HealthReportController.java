@@ -16,22 +16,22 @@ public class HealthReportController {
 
     // Cheat: Patient or caregiver requests a report; the service will assemble confirmed labs and medicine history.
     @PostMapping
-    public ResponseEntity<?> generateReport(@PathVariable int patientId) {
+    public ResponseEntity<?> generateReport(@PathVariable String patientId) {
         return ResponseEntity.ok(healthReportService.generate(patientId));
     }
 
     // Cheat: User requests a secure QR share; the service will create a time-limited share reference.
     @PostMapping("/{reportId}/share")
-    public ResponseEntity<?> createShare(@PathVariable int patientId,
-                                                            @PathVariable int reportId,
+    public ResponseEntity<?> createShare(@PathVariable String patientId,
+                                                            @PathVariable String reportId,
                                                             @RequestBody ReportShareRequestDTO request) {
         return ResponseEntity.ok(healthReportService.createShare(patientId, reportId, request));
     }
 
     // Cheat: Hospital/doctor delivery request comes here; the service will use the configured delivery integration.
     @PostMapping("/{reportId}/send-to-doctor")
-    public ResponseEntity<?> sendToDoctor(@PathVariable int patientId,
-                                                             @PathVariable int reportId) {
+    public ResponseEntity<?> sendToDoctor(@PathVariable String patientId,
+                                                             @PathVariable String reportId) {
         return ResponseEntity.ok(healthReportService.sendToDoctor(patientId, reportId));
     }
 }

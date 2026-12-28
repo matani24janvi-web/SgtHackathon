@@ -27,6 +27,7 @@ import DocumentUploadModal from '../shared/DocumentUploadModal.jsx';
 import VerificationScreen from '../shared/VerificationScreen.jsx';
 import ReportSummaryCard from '../shared/ReportSummaryCard.jsx';
 import HealthReportModal from '../shared/HealthReportModal.jsx';
+import FamilyVoiceReminder from '../shared/FamilyVoiceReminder.jsx';
 import PatientProfileView from './PatientProfileView.jsx';
 import { calculateAdherence, speakText, stopSpeaking } from '../../utils/helpers.js';
 import { LANGUAGES, getText } from '../../data/translations.js';
@@ -372,6 +373,13 @@ export default function PatientDashboard({
         )}
 
         {activeTab === 'profile' && <PatientProfileView patient={patient} />}
+
+        <FamilyVoiceReminder
+          patientId={patient.id}
+          clip={patient.familyVoiceClip}
+          medicines={patient.medicines}
+          mode="patient"
+        />
       </main>
 
       <EmergencySideButtons

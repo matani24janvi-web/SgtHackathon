@@ -32,21 +32,21 @@ public class CaregiverController {
 
     // Cheat: A caregiver's new patient profile comes here; the service will create and link the patient.
     @PostMapping("/{caregiverId}/patients")
-    public ResponseEntity<?> createPatient(@PathVariable int caregiverId,
+    public ResponseEntity<?> createPatient(@PathVariable String caregiverId,
                                                               @Valid @RequestBody CaregiverPatientCreateRequestDTO request) {
         return ResponseEntity.ok(caregiverService.createPatient(caregiverId, request));
     }
 
     // Cheat: Caregiver dashboard asks for linked patients; the service will return consented patient profiles.
     @GetMapping("/{caregiverId}/patients")
-    public ResponseEntity<?> getPatients(@PathVariable int caregiverId) {
+    public ResponseEntity<?> getPatients(@PathVariable String caregiverId) {
         return ResponseEntity.ok(caregiverService.getPatients(caregiverId));
     }
 
     // Cheat: Consent changes come here; the service will grant or revoke caregiver access for this patient.
     @PutMapping("/{caregiverId}/patients/{patientId}/consent")
-    public ResponseEntity<?> updateConsent(@PathVariable int caregiverId,
-                                                              @PathVariable int patientId,
+    public ResponseEntity<?> updateConsent(@PathVariable String caregiverId,
+                                                              @PathVariable String patientId,
                                                               @Valid @RequestBody ConsentUpdateRequestDTO request) {
         return ResponseEntity.ok(caregiverService.updateConsent(caregiverId, patientId, request));
     }

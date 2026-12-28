@@ -13,7 +13,7 @@ public class LabTrendService {
     LabTrendRepository labTrendRepository;
 
     // Cheat: Passes patient, metric, and date range filters to LabTrendRepository for confirmed result history.
-    public List<Map<String, Object>> getTrends(int patientId, String metric, String from, String to) {
+    public List<Map<String, Object>> getTrends(String patientId, String metric, String from, String to) {
         return labTrendRepository.getTrends(patientId, metric, from, to);
     }
 }

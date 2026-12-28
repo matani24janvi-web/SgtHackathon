@@ -8,9 +8,12 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 public class DoseAction {
-    private Integer reminderId;
-    private Integer patientId;
+    private String reminderId;
+    private String scheduleId;
     private String action;
-    private LocalDateTime actionTime;
-    private LocalDateTime nextReminderTime;
+    private LocalDateTime scheduledAt;
+    private LocalDateTime actionAt;
+    private LocalDateTime snoozedUntil;
+    private String recordedBy;
+    private String notes;
 }

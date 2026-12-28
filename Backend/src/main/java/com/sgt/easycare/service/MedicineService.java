@@ -14,10 +14,10 @@ public class MedicineService {
     MedicineRepository medicineRepository;
 
     // Cheat: Returns the patient's confirmed medicine/schedule rows from MedicineRepository.
-    public List<Map<String, Object>> getMedicines(int patientId) { return medicineRepository.getMedicines(patientId); }
+    public List<Map<String, Object>> getMedicines(String patientId) { return medicineRepository.getMedicines(patientId); }
 
     // Cheat: Allows medicine creation only after name, dose, and timing are confirmed by a person.
-    public Map<String, Object> addMedicine(int patientId, MedicineRequestDTO request) {
+    public Map<String, Object> addMedicine(String patientId, MedicineRequestDTO request) {
         if (!Boolean.TRUE.equals(request.getUserConfirmed())) {
             throw new IllegalArgumentException("Confirm medicine name, dose, and timing before saving");
         }
@@ -25,7 +25,7 @@ public class MedicineService {
     }
 
     // Cheat: Enforces confirmation before passing a medicine/schedule edit to MedicineRepository.
-    public Map<String, Object> updateMedicine(int patientId, int medicineId, MedicineRequestDTO request) {
+    public Map<String, Object> updateMedicine(String patientId, String medicineId, MedicineRequestDTO request) {
         if (!Boolean.TRUE.equals(request.getUserConfirmed())) {
             throw new IllegalArgumentException("Confirm medicine name, dose, and timing before saving");
         }
@@ -33,5 +33,5 @@ public class MedicineService {
     }
 
     // Cheat: Returns dose history for the selected patient and medicine from MedicineRepository.
-    public List<Map<String, Object>> getHistory(int patientId, int medicineId) { return medicineRepository.getHistory(patientId, medicineId); }
+    public List<Map<String, Object>> getHistory(String patientId, String medicineId) { return medicineRepository.getHistory(patientId, medicineId); }
 }

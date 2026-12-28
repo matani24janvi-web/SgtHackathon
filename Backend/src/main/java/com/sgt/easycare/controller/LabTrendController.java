@@ -15,7 +15,7 @@ public class LabTrendController {
 
     // Cheat: Trend chart sends metric/date filters here; the service will return confirmed lab values in date order.
     @GetMapping
-    public ResponseEntity<?> getTrends(@PathVariable int patientId,
+    public ResponseEntity<?> getTrends(@PathVariable String patientId,
                                                           @RequestParam(required = false) String metric,
                                                           @RequestParam(required = false) String from,
                                                           @RequestParam(required = false) String to) {
