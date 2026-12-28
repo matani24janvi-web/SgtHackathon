@@ -26,6 +26,7 @@ import ReportSummaryCard from '../shared/ReportSummaryCard.jsx';
 import PatientProfileView from './PatientProfileView.jsx';
 import MobileMedicineTimeline from './MobileMedicineTimeline.jsx';
 import MobileHealthGlance from './MobileHealthGlance.jsx';
+import DoctorAppointmentsCalendar from '../shared/DoctorAppointmentsCalendar.jsx';
 import { LANGUAGES, getText } from '../../data/translations.js';
 
 // Cheat: Renders the approved EasyCare Patient Dashboard mockup identically on mobile and neatly centered on desktop.
@@ -327,6 +328,7 @@ export default function MobilePatientShell({
                 </Button>
               </div>
               <TrendChart labHistory={patient.labHistory} title="Your Verified Lab History" />
+              <DoctorAppointmentsCalendar patient={patient} />
               <Card className="bg-[#F6F0FC] border-[#E4D5F3]">
                 <p className="text-sm text-[#4C2370] font-medium">{t.hospitalNote}</p>
               </Card>

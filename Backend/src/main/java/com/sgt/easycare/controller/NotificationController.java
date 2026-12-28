@@ -1,5 +1,6 @@
 package com.sgt.easycare.controller;
 
+import com.sgt.easycare.dto.AppointmentNotificationRequestDTO;
 import com.sgt.easycare.dto.NotificationPreferenceRequestDTO;
 import com.sgt.easycare.dto.TwilioSmsTestRequestDTO;
 import com.sgt.easycare.dto.TwilioWhatsAppTestRequestDTO;
@@ -46,6 +47,13 @@ public class NotificationController {
     public ResponseEntity<?> sendTestWhatsApp(@PathVariable String patientId,
                                               @Valid @RequestBody TwilioWhatsAppTestRequestDTO request) {
         return ResponseEntity.ok(notificationService.sendTestWhatsApp(patientId, request.getRecipientPhone()));
+    }
+
+    // Cheat: Sends a formatted doctor appointment reminder with COMING / NOT ATTENDING options via WhatsApp or SMS.
+    @PostMapping("/appointments/notify")
+    public ResponseEntity<?> sendAppointmentReminder(@PathVariable String patientId,
+                                                     @Valid @RequestBody AppointmentNotificationRequestDTO request) {
+        return ResponseEntity.ok(notificationService.sendAppointmentReminder(patientId, request));
     }
 
     // Cheat: Caregiver dashboard asks Twilio to text linked caregiver phones about one missed dose.

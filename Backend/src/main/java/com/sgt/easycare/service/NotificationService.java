@@ -1,5 +1,6 @@
 package com.sgt.easycare.service;
 
+import com.sgt.easycare.dto.AppointmentNotificationRequestDTO;
 import com.sgt.easycare.dto.NotificationPreferenceRequestDTO;
 import com.sgt.easycare.exception.IntegrationNotConfiguredException;
 import com.sgt.easycare.exception.ResourceNotFoundException;
@@ -41,9 +42,9 @@ public class NotificationService {
         throw new IntegrationNotConfiguredException("SMS/WhatsApp/Telegram notification");
     }
 
-    // Cheat: Creates an in-app SMS test record, calls Twilio, then saves SENT or FAILED in notifications.
+    // Cheat: Creates an in-app SMS test record using the rich template, calls Twilio, then saves SENT or FAILED.
     public Map<String, Object> sendTestSms(String patientId, String recipientPhone) {
-        String message = "EasyCare synthetic test: SMS notifications are connected for this patient profile.";
+        String message = MessageTemplateBuilder.buildSmsTestMessage("Patient");
         Map<String, Object> record = notificationRepository.createTestSmsRecord(patientId, recipientPhone, message);
         String notificationId = String.valueOf(record.get("notificationId"));
         try {
@@ -51,6 +52,7 @@ public class NotificationService {
             notificationRepository.updateDeliveryStatus(notificationId, true);
             Map<String, Object> response = new LinkedHashMap<>(record);
             response.put("deliveryStatus", "SENT");
+            response.put("messagePreview", message);
             response.put("twilio", receipt);
             return response;
         } catch (RuntimeException exception) {
@@ -59,9 +61,9 @@ public class NotificationService {
         }
     }
 
-    // Cheat: Saves a synthetic WhatsApp test notification, sends it through Twilio, then records SENT or FAILED.
+    // Cheat: Saves a rich emoji-formatted WhatsApp test notification, sends it via Twilio, then records SENT or FAILED.
     public Map<String, Object> sendTestWhatsApp(String patientId, String recipientPhone) {
-        String message = "EasyCare synthetic test: WhatsApp notifications are connected for this patient profile.";
+        String message = MessageTemplateBuilder.buildWhatsAppTestMessage("Patient");
         Map<String, Object> record = notificationRepository.createTestWhatsAppRecord(patientId, recipientPhone, message);
         String notificationId = String.valueOf(record.get("notificationId"));
         try {
@@ -69,6 +71,7 @@ public class NotificationService {
             notificationRepository.updateDeliveryStatus(notificationId, true);
             Map<String, Object> response = new LinkedHashMap<>(record);
             response.put("deliveryStatus", "SENT");
+            response.put("messagePreview", message);
             response.put("twilio", receipt);
             return response;
         } catch (RuntimeException exception) {
@@ -77,7 +80,42 @@ public class NotificationService {
         }
     }
 
-    // Cheat: Loads missed-dose caregivers, sends each SMS through Twilio, and records every delivery result.
+    // Cheat: Sends a formatted doctor appointment reminder (with COMING / NOT ATTENDING options) via WhatsApp or SMS.
+    public Map<String, Object> sendAppointmentReminder(String patientId, AppointmentNotificationRequestDTO request) {
+        String channel = request.getChannel() == null ? "WHATSAPP" : request.getChannel().trim().toUpperCase();
+        String message = MessageTemplateBuilder.buildAppointmentMessage(
+                channel,
+                request.getPatientName(),
+                request.getDoctorName(),
+                request.getVisitDate(),
+                request.getVisitTime(),
+                request.getClinicName(),
+                request.getRsvpStatus()
+        );
+        boolean isSms = "SMS".equals(channel);
+        Map<String, Object> record = isSms
+                ? notificationRepository.createTestSmsRecord(patientId, request.getRecipientPhone(), message)
+                : notificationRepository.createTestWhatsAppRecord(patientId, request.getRecipientPhone(), message);
+        String notificationId = String.valueOf(record.get("notificationId"));
+        try {
+            Map<String, Object> receipt = isSms
+                    ? twilioSmsService.sendSms(request.getRecipientPhone(), message)
+                    : twilioWhatsAppService.sendMessage(request.getRecipientPhone(), message);
+            notificationRepository.updateDeliveryStatus(notificationId, true);
+            Map<String, Object> response = new LinkedHashMap<>(record);
+            response.put("deliveryStatus", "SENT");
+            response.put("channel", channel);
+            response.put("rsvpStatus", request.getRsvpStatus());
+            response.put("messagePreview", message);
+            response.put("twilio", receipt);
+            return response;
+        } catch (RuntimeException exception) {
+            notificationRepository.updateDeliveryStatus(notificationId, false);
+            throw exception;
+        }
+    }
+
+    // Cheat: Loads missed-dose caregivers, sends each formatted SMS through Twilio, and records every delivery result.
     public List<Map<String, Object>> sendMissedDoseSms(String patientId, String reminderId) {
         List<Map<String, Object>> recipients = notificationRepository.getMissedDoseSmsRecipients(patientId, reminderId);
         if (recipients.isEmpty()) {
@@ -86,9 +124,11 @@ public class NotificationService {
         List<Map<String, Object>> results = new ArrayList<>();
         for (Map<String, Object> recipient : recipients) {
             String phone = String.valueOf(recipient.get("recipientPhone"));
-            String message = "EasyCare reminder: " + recipient.get("medicineName") + " ("
-                    + recipient.get("dose") + ") was marked missed at " + recipient.get("scheduledAt")
-                    + ". Please check with the patient. This is a reminder, not medical advice.";
+            String message = MessageTemplateBuilder.buildMissedDoseSmsMessage(
+                    String.valueOf(recipient.get("medicineName")),
+                    String.valueOf(recipient.get("dose")),
+                    String.valueOf(recipient.get("scheduledAt"))
+            );
             String notificationId = notificationRepository.createMissedDoseSmsRecord(patientId, reminderId,
                     String.valueOf(recipient.get("recipientUserId")), message);
             try {

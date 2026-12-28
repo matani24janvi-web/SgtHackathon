@@ -37,27 +37,41 @@ public class TwilioWhatsAppService {
     @Value("${twilio.whatsapp-content-sid:}")
     private String whatsappContentSid;
 
+    @Value("${twilio.whatsapp-media-url:}")
+    private String whatsappMediaUrl;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    // Cheat: Sends a WhatsApp message from the configured Twilio Sandbox sender to one E.164 recipient.
+    // Cheat: Sends a rich formatted WhatsApp message (with optional image URL) using Twilio ContentSid or Sandbox Body mode.
     public Map<String, Object> sendMessage(String recipientPhone, String message) {
+        return sendMessage(recipientPhone, message, whatsappMediaUrl);
+    }
+
+    // Cheat: Sends a WhatsApp message with an optional custom header image URL via Twilio's Messages API.
+    public Map<String, Object> sendMessage(String recipientPhone, String message, String mediaUrl) {
         if (isBlank(accountSid) || isBlank(authToken) || isBlank(whatsappFrom)) {
             throw new IntegrationNotConfiguredException(
                     "Twilio WhatsApp settings (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM)");
-        }
-        if (isBlank(whatsappContentSid)) {
-            throw new IntegrationNotConfiguredException(
-                    "TWILIO_WHATSAPP_CONTENT_SID (an approved Twilio WhatsApp content template SID)");
         }
         if (!whatsappFrom.startsWith("whatsapp:")) {
             throw new IntegrationNotConfiguredException("TWILIO_WHATSAPP_FROM must start with whatsapp:");
         }
 
-        String form = "To=" + encode("whatsapp:" + recipientPhone)
-                + "&From=" + encode(whatsappFrom)
-                + "&ContentSid=" + encode(whatsappContentSid);
+        StringBuilder formBuilder = new StringBuilder()
+                .append("To=").append(encode("whatsapp:" + recipientPhone))
+                .append("&From=").append(encode(whatsappFrom));
+
+        if (!isBlank(whatsappContentSid)) {
+            formBuilder.append("&ContentSid=").append(encode(whatsappContentSid));
+        } else {
+            formBuilder.append("&Body=").append(encode(message == null ? "" : message));
+            if (!isBlank(mediaUrl)) {
+                formBuilder.append("&MediaUrl=").append(encode(mediaUrl.trim()));
+            }
+        }
+        String form = formBuilder.toString();
         String credentials = Base64.getEncoder().encodeToString(
                 (accountSid + ":" + authToken).getBytes(StandardCharsets.UTF_8));
         HttpRequest request = HttpRequest.newBuilder()

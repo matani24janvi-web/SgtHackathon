@@ -29,6 +29,7 @@ import VerificationScreen from '../shared/VerificationScreen.jsx';
 import ReportSummaryCard from '../shared/ReportSummaryCard.jsx';
 import HealthReportModal from '../shared/HealthReportModal.jsx';
 import FamilyVoiceReminder from '../shared/FamilyVoiceReminder.jsx';
+import DoctorAppointmentsCalendar from '../shared/DoctorAppointmentsCalendar.jsx';
 import AddMedicineModal from './AddMedicineModal.jsx';
 import ManagePatientModal from './ManagePatientModal.jsx';
 import { calculateAdherence, getDaysRemaining } from '../../utils/helpers.js';
@@ -460,6 +461,7 @@ export default function CaregiverDashboard({
             />
 
             <TrendChart labHistory={patient.labHistory} title={`${patientFirst}'s Lab Trends`} />
+            <DoctorAppointmentsCalendar patient={patient} />
           </div>
         )}
 
