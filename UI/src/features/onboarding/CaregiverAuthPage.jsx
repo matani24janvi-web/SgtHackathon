@@ -10,10 +10,10 @@ export default function CaregiverAuthPage({
   onLangChange,
   onBack,
   onAuthComplete,
-  onCreateCaregiverPatient,
+  onAuthenticate,
 }) {
-  const [mode, setMode] = useState('register');
-  const [caregiverName, setCaregiverName] = useState('Priya Sharma');
+  const [mode, setMode] = useState('login');
+  const [caregiverName, setCaregiverName] = useState('Vivan Sharma');
   const [email, setEmail] = useState('priya.sharma@demo.com');
   const [phone, setPhone] = useState('+91 98765 43210');
   const [familyRole, setFamilyRole] = useState('Primary Caregiver');
@@ -21,51 +21,10 @@ export default function CaregiverAuthPage({
   const [patientName, setPatientName] = useState('');
   const [patientAge, setPatientAge] = useState('');
 
-  // Cheat: Completes independent caregiver sign-in or creates a new caregiver-owned patient profile directly.
-  function handleSubmit(e) {
+  // Cheat: The backend registers or signs in the caregiver, then loads linked patients.
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (mode === 'register' && patientName.trim()) {
-      const newPat = {
-        id: makeId('pat'),
-        onboardingSource: 'CAREGIVER',
-        name: patientName.trim(),
-        avatar: null,
-        age: Number(patientAge) || 65,
-        dob: '',
-        gender: 'Not specified',
-        bloodGroup: 'Not set',
-        loginId: `CARE-${Math.floor(2100 + Math.random() * 7800)}`,
-        pin: '1234',
-        medicalHistory: 'Added by caregiver',
-        allergies: 'None reported',
-        hospital: null, // Caregiver onboarding never requires a hospital
-        doctor: {
-          name: 'Not assigned yet',
-          specialty: 'Family Physician',
-          phone: '',
-        },
-        emergencyContacts: [
-          {
-            id: makeId('ec'),
-            name: caregiverName.trim() || 'Primary Caregiver',
-            relation: familyRole,
-            phone: phone.trim() || '+91 98765 43210',
-          },
-          { id: makeId('ec'), name: 'Ambulance', relation: 'Emergency Service', phone: '108' },
-        ],
-        caregivers: [
-          { name: caregiverName.trim() || 'Caregiver', role: familyRole, consent: 'Full Access' },
-        ],
-        medicines: [],
-        labHistory: [],
-        summaries: [],
-        documents: [],
-      };
-      onCreateCaregiverPatient(newPat);
-      onAuthComplete(caregiverName.trim() || 'Caregiver', newPat.id);
-      return;
-    }
-    onAuthComplete(caregiverName.trim() || 'Priya Sharma');
+    await onAuthenticate(mode, { name: caregiverName.trim(), email: email.trim(), phoneNumber: phone.trim(), password });
   }
 
   return (
@@ -142,7 +101,7 @@ export default function CaregiverAuthPage({
           </p>
 
           <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
-            <div>
+            {mode === 'register' && <div>
               <label className="block text-sm font-semibold text-[#232F2D] mb-1">
                 Full name
               </label>
@@ -152,7 +111,7 @@ export default function CaregiverAuthPage({
                 onChange={(e) => setCaregiverName(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl border border-[#DCD5CC] bg-white text-sm sm:text-base focus:border-[#0E6F64]"
               />
-            </div>
+            </div>}
 
             <div>
               <label className="block text-sm font-semibold text-[#232F2D] mb-1">
@@ -196,31 +155,6 @@ export default function CaregiverAuthPage({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5">
-                  <div className="col-span-2">
-                    <label className="block text-xs font-semibold text-[#4D5A58] mb-1">
-                      First elder name (optional)
-                    </label>
-                    <input
-                      placeholder="e.g. Meena Kulkarni"
-                      value={patientName}
-                      onChange={(e) => setPatientName(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-[#DCD5CC] bg-white text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#4D5A58] mb-1">
-                      Age
-                    </label>
-                    <input
-                      type="number"
-                      placeholder="68"
-                      value={patientAge}
-                      onChange={(e) => setPatientAge(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl border border-[#DCD5CC] bg-white text-sm"
-                    />
-                  </div>
-                </div>
               </>
             )}
 

@@ -37,7 +37,11 @@ public class CaregiverService {
 
     // Cheat: Passes the caregiver UUID and new patient details to the repository to save and link both records.
     public Map<String, Object> createPatient(String caregiverId, CaregiverPatientCreateRequestDTO request) {
-        return caregiverRepository.createPatient(caregiverId, request);
+        boolean hasEmail = request.getEmail() != null && !request.getEmail().isBlank();
+        boolean hasPassword = request.getPassword() != null && !request.getPassword().isBlank();
+        if (hasEmail != hasPassword) throw new IllegalArgumentException("Provide both patient email and password");
+        return caregiverRepository.createPatient(caregiverId, request,
+                hasPassword ? PasswordHasher.hash(request.getPassword()) : null);
     }
 
     // Cheat: Requests this caregiver's linked patient profiles from caregiver_patients and patients.

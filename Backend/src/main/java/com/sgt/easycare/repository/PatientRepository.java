@@ -54,7 +54,8 @@ public class PatientRepository extends PendingSqlRepository {
                        p.medical_history AS medicalHistory, p.known_allergies AS allergies,
                        p.preferred_language AS preferredLanguage, p.onboarding_source AS onboardingSource,
                        p.hospital_id AS hospitalId, h.hospital_name AS hospitalName,
-                       p.doctor_id AS doctorId, d.doctor_name AS doctorName
+                       p.doctor_id AS doctorId, d.doctor_name AS doctorName,
+                       d.specialization AS doctorSpecialty, d.phone_number AS doctorPhone
                 FROM patients p
                 LEFT JOIN hospitals h ON h.hospital_id = p.hospital_id
                 LEFT JOIN doctors d ON d.doctor_id = p.doctor_id

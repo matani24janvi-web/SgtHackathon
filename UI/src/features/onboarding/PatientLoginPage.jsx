@@ -11,13 +11,13 @@ export default function PatientLoginPage({
   lang,
   onLangChange,
   onBack,
-  patients,
-  onLoginSuccess,
-  onCreateHospitalPatient,
+  onLogin,
+  onSetup,
 }) {
-  const hospitalPatients = patients.filter((p) => p.onboardingSource === 'HOSPITAL');
-  const [loginId, setLoginId] = useState(hospitalPatients[0]?.loginId || 'EASY-1042');
-  const [pin, setPin] = useState('1234');
+  const [loginId, setLoginId] = useState('aarav.patient@example.test');
+  const [pin, setPin] = useState('EasyCareDemo123!');
+  const [setupEmail, setSetupEmail] = useState('');
+  const [setupPassword, setSetupPassword] = useState('');
   const [error, setError] = useState('');
   const [showSetup, setShowSetup] = useState(false);
 
@@ -29,62 +29,20 @@ export default function PatientLoginPage({
   const [newDoctor, setNewDoctor] = useState('');
   const [newHospital, setNewHospital] = useState('Sunrise Care Hospital');
 
-  // Cheat: Validates Patient Login ID and PIN and opens the Patient Dashboard.
-  function handleLogin(e) {
+  // Cheat: Spring Boot checks the email and password and loads the patient dashboard.
+  async function handleLogin(e) {
     e.preventDefault();
-    const match = hospitalPatients.find(
-      (p) => p.loginId.toLowerCase() === loginId.trim().toLowerCase() && p.pin === pin.trim()
-    );
-    if (!match) {
-      setError('Invalid Patient ID or PIN. Try demo ID EASY-1042 and PIN 1234.');
-      return;
-    }
-    setError('');
-    onLoginSuccess(match.id);
+    const ok = await onLogin(loginId.trim(), pin);
+    if (!ok) setError('Sign in failed. Check your email, password, and backend connection.');
   }
 
-  // Cheat: Simulates the hospital desk creating the initial patient profile and login credentials.
-  function handleHospitalSetup(e) {
+  // Cheat: Hospital setup creates a database account and patient profile.
+  async function handleHospitalSetup(e) {
     e.preventDefault();
-    if (!newName.trim() || !newAge.trim()) return;
-    const generatedId = `EASY-${Math.floor(1100 + Math.random() * 8800)}`;
-    const patient = {
-      id: makeId('pat'),
-      onboardingSource: 'HOSPITAL',
-      name: newName.trim(),
-      avatar: null,
-      age: Number(newAge),
-      dob: '',
-      gender: 'Not specified',
-      bloodGroup: newBlood,
-      loginId: generatedId,
-      pin: '1234',
-      medicalHistory: newHistory.trim() || 'No history entered yet',
-      allergies: newAllergies.trim() || 'None reported',
-      hospital: {
-        name: newHospital.trim() || 'Partner Hospital',
-        phone: '+91 124 400 2200',
-        deskNote: 'Initial profile created at hospital desk',
-      },
-      doctor: {
-        name: newDoctor.trim() || 'Assigned Doctor',
-        specialty: 'General Medicine',
-        phone: '+91 98111 00000',
-      },
-      emergencyContacts: [
-        { id: makeId('ec'), name: 'Ambulance', relation: 'Emergency Service', phone: '108' },
-      ],
-      caregivers: [],
-      medicines: [],
-      labHistory: [],
-      summaries: [],
-      documents: [],
-    };
-    onCreateHospitalPatient(patient);
-    setShowSetup(false);
-    setLoginId(generatedId);
-    setPin('1234');
-    onLoginSuccess(patient.id);
+    const ok = await onSetup({ name: newName.trim(), email: setupEmail.trim(),
+      password: setupPassword, dateOfBirth: newAge, gender: 'OTHER', bloodGroup: newBlood,
+      medicalHistory: newHistory, allergies: newAllergies, preferredLanguage: 'ENGLISH' });
+    if (ok) setShowSetup(false);
   }
 
   return (
@@ -155,37 +113,39 @@ export default function PatientLoginPage({
             Sign in to your account
           </h1>
           <p className="text-sm text-[#6B6375] mt-1.5">
-            Use the Patient ID created during your hospital initial setup.
+            Sign in with the email and password for your patient profile.
           </p>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F2EBF9] text-[#5B2A86] text-xs font-bold mt-4">
             <KeyRound className="w-3.5 h-3.5" />
-            Demo: EASY-1042 • PIN: 1234
+            Patient account
           </div>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label className="block text-sm font-semibold text-[#2E263B] mb-1.5">
-                Patient Login ID
+                Patient email
               </label>
               <input
-                type="text"
+                type="email"
+                required
                 value={loginId}
                 onChange={(e) => setLoginId(e.target.value)}
-                placeholder="EASY-1042"
+                placeholder="patient@example.com"
                 className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white text-base text-[#1C1628] focus:border-[#5B2A86]"
               />
             </div>
 
             <div>
               <label className="block text-sm font-semibold text-[#2E263B] mb-1.5">
-                4-Digit PIN
+                Password
               </label>
               <input
                 type="password"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                placeholder="••••"
+                required
+                placeholder="Your password"
                 className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white text-base text-[#1C1628] focus:border-[#5B2A86]"
               />
             </div>
@@ -234,6 +194,8 @@ export default function PatientLoginPage({
           Creates the initial patient profile and login credentials only. After this, the patient uploads and manages their own reports.
         </p>
         <form onSubmit={handleHospitalSetup} className="space-y-3">
+          <input required type="email" placeholder="Patient email" value={setupEmail} onChange={e => setSetupEmail(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-300" />
+          <input required minLength={8} type="password" placeholder="Patient password" value={setupPassword} onChange={e => setSetupPassword(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-300" />
           <input
             required
             placeholder="Patient Full Name"
@@ -244,8 +206,8 @@ export default function PatientLoginPage({
           <div className="grid grid-cols-2 gap-3">
             <input
               required
-              type="number"
-              placeholder="Age"
+              type="date"
+              aria-label="Date of birth"
               value={newAge}
               onChange={(e) => setNewAge(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white"

@@ -2,6 +2,8 @@ package com.sgt.easycare.repository;
 
 import com.sgt.easycare.dto.ReportShareRequestDTO;
 import com.sgt.easycare.exception.ResourceNotFoundException;
+import com.sgt.easycare.service.GeminiSummaryService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +16,23 @@ import java.util.UUID;
 
 @Repository
 public class HealthReportRepository extends PendingSqlRepository {
+    @Autowired private GeminiSummaryService gemini;
+
+    // Cheat: A valid, unexpired health-report token returns only the latest consolidated report.
+    public Map<String, Object> readSharedReport(String token) {
+        Map<String, Object> report = findOne("""
+                SELECT r.summary, r.language, r.generated_at AS generatedAt
+                FROM report_share_tokens t
+                JOIN shared_report_links l ON l.share_id = t.share_id
+                JOIN health_reports r ON r.report_id = l.report_id AND r.patient_id = t.patient_id
+                WHERE t.token_hash = ? AND t.is_revoked = FALSE AND t.expires_at > NOW()
+                  AND t.access_type IN ('HEALTH_REPORT', 'BOTH')
+                  AND r.status = 'READY'
+                LIMIT 1
+                """, sha256(token));
+        if (report == null) throw new ResourceNotFoundException("Share link is invalid or expired");
+        return report;
+    }
 
     // Cheat: Confirmed labs and active medicines are summarized and persisted as a health_reports row.
     @Transactional
@@ -21,7 +40,8 @@ public class HealthReportRepository extends PendingSqlRepository {
         Map<String, Object> patient = findOne("SELECT full_name FROM patients WHERE patient_id = ?", patientId);
         if (patient == null) throw new ResourceNotFoundException("Patient not found");
         List<Map<String, Object>> labs = jdbcTemplate.queryForList("""
-                SELECT test_name, test_value, textual_value, unit, test_date
+                SELECT test_name AS testName, test_value AS value, textual_value AS textualValue, unit,
+                       reference_min AS referenceMin, reference_max AS referenceMax, test_date AS testDate
                 FROM lab_results WHERE patient_id = ? AND verification_status IN ('VERIFIED', 'CORRECTED')
                 ORDER BY test_date DESC LIMIT 20
                 """, patientId);
@@ -29,9 +49,28 @@ public class HealthReportRepository extends PendingSqlRepository {
                 SELECT medicine_name, dosage FROM medicines WHERE patient_id = ? AND status = 'ACTIVE'
                 ORDER BY medicine_name
                 """, patientId);
-        String summary = "Health record for " + patient.get("full_name") + ": " + labs.size()
-                + " confirmed lab result(s) and " + medicines.size() + " active medicine(s) are recorded. "
+        Map<String, Object> doseCounts = findOne("""
+                SELECT COUNT(*) AS recordedDoses,
+                       COALESCE(SUM(d.action = 'TAKEN'), 0) AS taken,
+                       COALESCE(SUM(d.action = 'SKIPPED'), 0) AS skipped,
+                       COALESCE(SUM(d.action = 'MISSED'), 0) AS missed
+                FROM dose_logs d JOIN medication_schedules s ON s.schedule_id = d.schedule_id
+                JOIN medicines m ON m.medicine_id = s.medicine_id
+                WHERE m.patient_id = ? AND d.scheduled_at >= DATE_SUB(NOW(), INTERVAL 90 DAY)
+                  AND d.scheduled_at <= NOW()
+                """, patientId);
+        String fallback = "Local summary. Health record: " + labs.size()
+                + " recent confirmed lab result(s) and " + medicines.size() + " active medicine(s) are recorded. "
+                + "Dose records in the past 90 days: " + doseCounts.get("taken") + " taken, "
+                + doseCounts.get("skipped") + " skipped, " + doseCounts.get("missed") + " missed. "
+                + labs.stream().limit(10).map(l -> l.get("testDate") + " " + l.get("testName") + ": "
+                    + (l.get("value") == null ? l.get("textualValue") : l.get("value")) + " "
+                    + (l.get("unit") == null ? "" : l.get("unit"))).reduce("", (a, b) -> a + "\n" + b) + "\n"
                 + "This is a record summary, not a diagnosis or treatment advice. Please discuss results with a doctor.";
+        Map<String, Object> context = new java.util.LinkedHashMap<>(doseCounts);
+        context.put("dosePeriodDays", 90);
+        context.put("activeMedicineCount", medicines.size());
+        String summary = gemini.summarize(labs, "English", fallback, context);
         String reportId = UUID.randomUUID().toString();
         jdbcTemplate.update("""
                 INSERT INTO health_reports (report_id, patient_id, summary, language, report_type, status)
@@ -72,6 +111,7 @@ public class HealthReportRepository extends PendingSqlRepository {
                     (share_id, patient_id, created_by, token_hash, access_type, expires_at)
                 VALUES (?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? MINUTE))
                 """, shareId, patientId, creator.get("creatorId"), tokenHash, accessType, minutes);
+        jdbcTemplate.update("INSERT INTO shared_report_links (share_id, report_id) VALUES (?, ?)", shareId, reportId);
         return findOne("""
                 SELECT share_id AS shareId, patient_id AS patientId, expires_at AS expiresAt,
                        access_type AS accessType, ? AS shareToken

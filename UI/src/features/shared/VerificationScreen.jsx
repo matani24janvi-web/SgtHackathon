@@ -14,11 +14,20 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
   if (!extraction) return null;
 
   // Check if any required lab value or medicine dosage is still blank
-  const hasBlankLab = labs.some((l) => !String(l.value).trim());
+  const hasBlankLab = labs.some((l) => !String(l.name || '').trim() || !String(l.value || '').trim());
   const hasBlankMed = medicines.some(
-    (m) => !String(m.name).trim() || !String(m.dosage).trim() || !String(m.time).trim()
+    (m) => !String(m.name).trim() || !String(m.dosage).trim() || !String(m.time || '').trim()
   );
-  const cannotSave = hasBlankLab || hasBlankMed;
+  const invalidTime = medicines.some(m => !/^(?:0?[1-9]|1[0-2]):[0-5]\d\s*(?:AM|PM)$/i.test(String(m.time || '').trim()));
+  const cannotSave = (!labs.length && !medicines.length) || hasBlankLab || hasBlankMed || invalidTime;
+
+  // Cheat: Add another blank field for the user to transcribe from the original document.
+  function addLab() {
+    setLabs(prev => [...prev, { id: crypto.randomUUID(), name: '', value: '', unit: '', refRange: '', confidence: 0 }]);
+  }
+  function addMedicine() {
+    setMedicines(prev => [...prev, { id: crypto.randomUUID(), name: '', dosage: '', time: '', slot: 'Morning', instruction: '', confidence: 0 }]);
+  }
 
   // Cheat: Updates a single lab test field while the user edits it manually.
   function updateLab(id, field, value) {
@@ -34,6 +43,7 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
   function handleConfirm() {
     if (cannotSave) return;
     onConfirm({
+      file: extraction.file,
       docName: extraction.docName,
       docType: extraction.docType,
       labs,
@@ -78,7 +88,9 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900">{lab.name}</span>
+                    <input aria-label="Lab test name" placeholder="Lab test name" value={lab.name}
+                      onChange={e => updateLab(lab.id, 'name', e.target.value)}
+                      className="flex-1 min-w-0 font-bold border rounded-lg px-2 py-1" />
                     <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${badge.color}`}>
                       {badge.label}
                     </span>
@@ -129,6 +141,7 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
                 </div>
               );
             })}
+            <button type="button" onClick={addLab} className="text-sm font-bold text-purple-800">+ Add lab result</button>
           </div>
         )}
 
@@ -153,7 +166,7 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-slate-900">{med.name}</span>
+                    <span className="font-bold text-slate-900">{med.name || 'Medicine to verify'}</span>
                     <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${badge.color}`}>
                       {badge.label}
                     </span>
@@ -166,6 +179,10 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
                     </p>
                   )}
 
+                  <label className="block text-xs font-semibold">Reminder time
+                    <input placeholder="08:00 AM" value={med.time || ''} onChange={e => updateMed(med.id, 'time', e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border bg-white" />
+                  </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
                       <label className="block text-xs font-semibold text-slate-600 mb-1">
@@ -208,6 +225,7 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
                 </div>
               );
             })}
+            <button type="button" onClick={addMedicine} className="text-sm font-bold text-purple-800">+ Add medicine</button>
           </div>
         )}
 

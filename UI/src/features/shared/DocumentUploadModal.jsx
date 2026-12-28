@@ -8,6 +8,7 @@ import { SAMPLE_EXTRACTIONS } from '../../data/mockData.js';
 // Cheat: Lets the patient or caregiver upload a PDF/image or test a sample clear/blurry document.
 export default function DocumentUploadModal({ isOpen, onClose, onExtractReady }) {
   const [selectedFileName, setSelectedFileName] = useState('');
+  const [selectedFile, setSelectedFile] = useState(null);
   const [docType, setDocType] = useState('Lab Report');
   const [scanning, setScanning] = useState(false);
 
@@ -29,21 +30,17 @@ export default function DocumentUploadModal({ isOpen, onClose, onExtractReady })
   function handleFileChange(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setSelectedFile(file);
     setSelectedFileName(file.name);
   }
 
   // Cheat: Starts extraction for an uploaded file, flagging uncertain fields for manual verification.
   function handleUploadSubmit() {
-    const base =
-      docType === 'Prescription'
-        ? SAMPLE_EXTRACTIONS.blurryRx
-        : SAMPLE_EXTRACTIONS.clearLab;
-    runExtraction({
-      ...base,
-      docName: selectedFileName || base.docName,
-      docType,
-      note: 'Uploaded file parsed for demo. Please double-check and edit every value before saving.',
-    });
+    const lab = { id: 'manual-lab', name: '', value: '', unit: '', refRange: '', confidence: 0, issue: 'Enter the exact values from the original document.' };
+    const med = { id: 'manual-med', name: '', dosage: '', time: '', slot: 'Morning', instruction: '', confidence: 0, issue: 'Enter the confirmed name, dose and time.' };
+    runExtraction({ docName: selectedFileName, docType, file: selectedFile, isBlurry: true,
+      note: 'OCR is not configured. Enter the document values for human review.',
+      labs: docType === 'Prescription' ? [] : [lab], medicines: docType === 'Prescription' ? [med] : [] });
   }
 
   return (

@@ -1,13 +1,16 @@
 import { Building2, FileText, Phone, ShieldAlert, Stethoscope } from 'lucide-react';
 import Card from '../../components/Card.jsx';
 import Badge from '../../components/Badge.jsx';
+import ProfileReportQr from './ProfileReportQr.jsx';
 
 // Cheat: Displays the patient's profile, photo, history, allergies, doctor, hospital, and emergency contacts.
-export default function PatientProfileView({ patient }) {
+export default function PatientProfileView({ patient, onGenerateReport, onShareReport }) {
   if (!patient) return null;
 
   return (
     <div className="space-y-4">
+      <ProfileReportQr patientId={patient.id} onGenerateReport={onGenerateReport} onShareReport={onShareReport} />
+
       <Card>
         <div className="flex items-center gap-4 mb-4">
           {patient.avatar ? (
@@ -27,7 +30,7 @@ export default function PatientProfileView({ patient }) {
               Age {patient.age} • {patient.gender} • Blood Group {patient.bloodGroup}
             </p>
             <Badge tone="brand" className="mt-1">
-              ID: {patient.loginId}
+              ID: {patient.id}
             </Badge>
           </div>
         </div>
@@ -127,7 +130,9 @@ export default function PatientProfileView({ patient }) {
                 <div className="flex items-center gap-2.5 min-w-0">
                   <FileText className="w-5 h-5 text-[#5B2A86] shrink-0" />
                   <div className="min-w-0">
-                    <p className="font-semibold text-[#1F1630] truncate">{doc.name}</p>
+                    {doc.url?.startsWith('/demo-reports/') ? (
+                      <a className="font-semibold text-[#5B2A86] underline" href={doc.url} target="_blank" rel="noreferrer">{doc.name}</a>
+                    ) : <p className="font-semibold text-[#1F1630] truncate">{doc.name}</p>}
                     <p className="text-xs text-[#7A6F8B]">
                       {doc.type} • {doc.date}
                     </p>

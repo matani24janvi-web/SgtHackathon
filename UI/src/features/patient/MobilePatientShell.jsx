@@ -44,7 +44,11 @@ export default function MobilePatientShell({
   onOpenUpload,
   onOpenReport,
   onOpenSOS,
+  onFamilyCall,
   onDoseAction,
+  onGenerateReport,
+  onShareReport,
+  onOpenNotifications,
 }) {
   const t = getText(lang);
   const firstName = patient.name.split(' ')[0];
@@ -116,7 +120,7 @@ export default function MobilePatientShell({
 
               <button
                 type="button"
-                onClick={() => setActiveTab('reports')}
+                onClick={onOpenNotifications}
                 aria-label="Notifications and Insights"
                 className="relative w-9 h-9 rounded-full bg-white border border-[#E6DDF0] flex items-center justify-center text-[#3D2C55] cursor-pointer"
               >
@@ -139,7 +143,7 @@ export default function MobilePatientShell({
         </header>
 
         {/* Main scrollable body */}
-        <main className="px-4 pt-4 pb-52 space-y-5 flex-1">
+        <main className="px-4 pt-4 pb-40 space-y-5 flex-1" style={{ paddingBottom: 'calc(10rem + env(safe-area-inset-bottom, 0px))' }}>
           {activeTab === 'home' && (
             <>
               {/* 1. Personalized Greeting */}
@@ -335,15 +339,17 @@ export default function MobilePatientShell({
             </div>
           )}
 
-          {activeTab === 'profile' && <PatientProfileView patient={patient} />}
+          {activeTab === 'profile' && <PatientProfileView patient={patient}
+            onGenerateReport={onGenerateReport} onShareReport={onShareReport} />}
         </main>
 
         {/* 7. Floating Emergency Pills + 8. Clean Fixed 4-Tab Bottom Navigation */}
         <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[540px] z-30 pointer-events-none">
           {/* Floating side-by-side Emergency buttons with clean spacing above nav */}
           <div className="px-4 pb-3 grid grid-cols-2 gap-3 pointer-events-auto">
-            <a
-              href={`tel:${primaryFamily?.phone || '108'}`}
+            <button
+              type="button"
+              onClick={onFamilyCall}
               aria-label={`Family Emergency Call ${primaryFamily?.name || ''}`}
               className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-full bg-[#0E7C52] hover:bg-[#0A6441] text-white shadow-[0_10px_24px_-8px_rgba(14,124,82,0.6)] active:scale-[0.98] transition"
             >
@@ -356,7 +362,7 @@ export default function MobilePatientShell({
                 </span>
                 <span className="block text-[13px] font-extrabold truncate">Emergency Call</span>
               </span>
-            </a>
+            </button>
 
             <button
               type="button"

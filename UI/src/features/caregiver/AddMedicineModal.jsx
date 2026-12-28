@@ -14,10 +14,10 @@ export default function AddMedicineModal({ isOpen, onClose, onAdd }) {
   const [confirmedRx, setConfirmedRx] = useState(false);
 
   // Cheat: Validates fields and confirmation checkbox before saving a new medicine schedule.
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     if (!name.trim() || !dosage.trim() || !confirmedRx) return;
-    onAdd({
+    const saved = await onAdd({
       id: makeId('med'),
       name: name.trim(),
       dosage: dosage.trim(),
@@ -29,6 +29,7 @@ export default function AddMedicineModal({ isOpen, onClose, onAdd }) {
       dosesPerDay: 1,
       verifiedFromDoc: 'Confirmed Prescription',
     });
+    if (!saved) return;
     setName('');
     setDosage('');
     setConfirmedRx(false);

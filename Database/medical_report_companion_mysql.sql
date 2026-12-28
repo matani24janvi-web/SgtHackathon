@@ -363,7 +363,7 @@ CREATE TABLE report_share_tokens (
 INSERT INTO users
 (user_id, full_name, email, password_hash, role, phone_number)
 VALUES
-('10000000-0000-4000-8000-000000000001', 'Aarav Demo Patient', 'aarav.patient@example.test', '$2b$12$DEMO_PLACEHOLDER_DO_NOT_USE', 'PATIENT', '+910000000001'),
+('10000000-0000-4000-8000-000000000001', 'Aarav Demo Patient', 'aarav.patient@example.test', 'pbkdf2$210000$RWFzeUNhcmVEZW1vU2FsdA==$9NFqLsen03k+MCw/HIZNfKX7qMbXftwWGsZIIntBzx8=', 'PATIENT', '+910000000001'),
 ('10000000-0000-4000-8000-000000000002', 'Meera Demo Caregiver', 'meera.caregiver@example.test', '$2b$12$DEMO_PLACEHOLDER_DO_NOT_USE', 'CAREGIVER', '+910000000002'),
 ('10000000-0000-4000-8000-000000000003', 'Demo Hospital Staff', 'staff@demo-hospital.example.test', '$2b$12$DEMO_PLACEHOLDER_DO_NOT_USE', 'HOSPITAL_STAFF', '+910000000003'),
 ('10000000-0000-4000-8000-000000000004', 'Rohan Demo Caregiver', 'rohan.caregiver@example.test', '$2b$12$DEMO_PLACEHOLDER_DO_NOT_USE', 'CAREGIVER', '+910000000004');

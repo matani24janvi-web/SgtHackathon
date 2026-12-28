@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle,
-  CheckCircle2,
   ChevronDown,
   HelpCircle,
   Pause,
@@ -12,6 +10,7 @@ import {
   Stethoscope,
   Volume2,
 } from 'lucide-react';
+import ReadingGauge from './ReadingGauge.jsx';
 import { speakText, stopSpeaking } from '../../utils/helpers.js';
 import { LANGUAGES, getText } from '../../data/translations.js';
 
@@ -39,72 +38,10 @@ function splitIntoLines(text) {
     .filter(Boolean);
 }
 
-// Cheat: Renders a simple visual range bar showing whether a real verified lab value is inside or above the reference range.
-function LabGauge({ label, value, unit, min, normalMax, max, onSpeak }) {
-  const num = Number(value);
-  if (!Number.isFinite(num)) return null;
-  const pct = Math.max(4, Math.min(96, ((num - min) / (max - min)) * 100));
-  const normalEndPct = Math.max(15, Math.min(85, ((normalMax - min) / (max - min)) * 100));
-  const isHigh = num > normalMax;
-
-  return (
-    <button
-      type="button"
-      onClick={onSpeak}
-      className="w-full text-left bg-white rounded-2xl border border-[#ECE4F3] hover:border-[#C9B3E4] p-3.5 transition cursor-pointer group"
-    >
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span
-            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-              isHigh ? 'bg-[#D97706]' : 'bg-[#0E7C52]'
-            }`}
-          />
-          <span className="text-sm font-extrabold text-[#1E172E] truncate">{label}</span>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-base font-extrabold text-[#1E172E]">
-            {num} <span className="text-xs font-semibold text-[#6E637E]">{unit}</span>
-          </span>
-          <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-              isHigh ? 'bg-[#FEF3DE] text-[#9A4D0B]' : 'bg-[#E6F6EE] text-[#0E7C52]'
-            }`}
-          >
-            {isHigh ? 'Above ref' : 'Normal'}
-          </span>
-          <Volume2 className="w-4 h-4 text-[#7D6E92] group-hover:text-[#5B2A86]" />
-        </div>
-      </div>
-
-      {/* Horizontal visual range gauge */}
-      <div className="relative h-2.5 rounded-full bg-[#FDE8D3] overflow-hidden">
-        <div
-          className="h-full bg-[#C7EDD8]"
-          style={{ width: `${normalEndPct}%` }}
-        />
-        <span
-          aria-hidden="true"
-          className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full border-2 border-white shadow ${
-            isHigh ? 'bg-[#D97706]' : 'bg-[#0E7C52]'
-          }`}
-          style={{ left: `${pct}%` }}
-        />
-      </div>
-
-      <div className="flex items-center justify-between text-[10px] font-medium text-[#7B708A] mt-1.5">
-        <span>Usual ref up to {normalMax} {unit}</span>
-        <span className="text-[#5B2A86] font-semibold">Tap to hear</span>
-      </div>
-    </button>
-  );
-}
-
 // Cheat: Renders an audio-first visual AI Insight card with voice player, status banner, interactive lab range gauges, tappable doctor questions, and collapsible transcript.
 export default function ReportSummaryCard({ summary, patient, lang, autoStart = false }) {
   const t = getText(lang);
-  const [voiceLang, setVoiceLang] = useState(lang);
+  const [voiceLang, setVoiceLang] = useState(summary.plainText[lang] ? lang : 'en');
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeLine, setActiveLine] = useState(-1);
   const [speed, setSpeed] = useState(0.85);
@@ -112,12 +49,11 @@ export default function ReportSummaryCard({ summary, patient, lang, autoStart = 
   const cancelledRef = useRef(false);
 
   useEffect(() => {
-    setVoiceLang(lang);
-  }, [lang]);
+    setVoiceLang(summary.plainText[lang] ? lang : Object.keys(summary.plainText)[0] || 'en');
+  }, [lang, summary.plainText]);
 
   const patientFirst = patient?.name?.split(' ')[0] || '';
-  const latestLab = patient?.labHistory?.filter((l) => l.verified).slice(-1)[0];
-  const displayText = summary.plainText[voiceLang] || summary.plainText.en;
+  const displayText = summary.plainText[voiceLang] || summary.plainText.en || Object.values(summary.plainText)[0] || '';
 
   const spokenLines = useMemo(() => {
     const bodyLines = splitIntoLines(displayText);
@@ -156,7 +92,7 @@ export default function ReportSummaryCard({ summary, patient, lang, autoStart = 
     cancelledRef.current = false;
     stopSpeaking();
 
-    const activeText = summary.plainText[overrideLang] || summary.plainText.en;
+    const activeText = summary.plainText[overrideLang] || summary.plainText.en || Object.values(summary.plainText)[0] || '';
     const bodyLines = splitIntoLines(activeText);
     const intro = INTRO_LINE[overrideLang]
       ? INTRO_LINE[overrideLang](patientFirst, summary.title)
@@ -252,6 +188,8 @@ export default function ReportSummaryCard({ summary, patient, lang, autoStart = 
               <button
                 key={l.code}
                 type="button"
+                disabled={!summary.plainText[l.code]}
+                title={summary.plainText[l.code] ? l.native : 'Summary unavailable in this language'}
                 onClick={() => handleVoiceLang(l.code)}
                 className={`px-2 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                   voiceLang === l.code
@@ -337,90 +275,31 @@ export default function ReportSummaryCard({ summary, patient, lang, autoStart = 
 
       {/* 2. Visual Summary Body (replaces boring text boxes!) */}
       <div className="p-4 sm:p-5 space-y-4 bg-[#FAF8FC]">
-        {/* One-glance traffic-light verdict banner */}
-        <div
-          className={`rounded-2xl p-3.5 border flex items-center justify-between gap-3 ${
-            summary.urgent
-              ? 'bg-[#FFF3EC] border-[#F4CEB8] text-[#8A3B12]'
-              : 'bg-[#ECF9F2] border-[#C3E9D4] text-[#0B6644]'
-          }`}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            {summary.urgent ? (
-              <Stethoscope className="w-5 h-5 text-[#C2410C] shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-5 h-5 text-[#0E7C52] shrink-0" />
-            )}
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold leading-tight">
-                {summary.urgent
-                  ? `Talk with ${patient?.doctor?.name || 'your doctor'}`
-                  : 'Values look steady'}
-              </p>
-              <p className="text-xs opacity-90 mt-0.5">
-                {summary.urgent
-                  ? 'Above reference range • Not a diagnosis'
-                  : 'Verified report • Keep regular tracking'}
-              </p>
-            </div>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-bold text-sm text-[#2A2038] break-words">{summary.docName}</p>
+            <p className="text-xs text-[#6E637E]">{summary.date} · Verified report</p>
           </div>
-
-          {summary.urgent && patient?.doctor?.phone && (
-            <a
-              href={`tel:${patient.doctor.phone}`}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-[#C2410C] text-white text-xs font-bold shrink-0"
-            >
-              <Phone className="w-3.5 h-3.5" />
-              Call
-            </a>
-          )}
         </div>
-
-        {/* Visual Lab Range Gauges from verified data (tap any to hear it spoken!) */}
-        {latestLab && (
+        {patient?.doctor?.name && (
+          <div className="rounded-2xl p-3.5 border border-[#F4CEB8] bg-[#FFF3EC] text-[#8A3B12] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Stethoscope className="w-5 h-5 text-[#C2410C] shrink-0" />
+              <div>
+                <p className="text-sm font-extrabold">Talk with {patient.doctor.name}</p>
+                <p className="text-xs mt-0.5">{patient.doctor.specialty} · Not a diagnosis</p>
+              </div>
+            </div>
+            {patient.doctor.phone && <a href={`tel:${patient.doctor.phone}`} className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-[#C2410C] text-white text-xs font-bold shrink-0"><Phone className="w-3.5 h-3.5" /> Call</a>}
+          </div>
+        )}
+        {summary.readings?.length > 0 && (
           <div className="space-y-2.5">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#6D627C] px-0.5">
-              Your Verified Readings (Tap to listen)
-            </p>
-            <LabGauge
-              label="Fasting Sugar"
-              value={latestLab.fastingSugar}
-              unit="mg/dL"
-              min={60}
-              normalMax={110}
-              max={220}
-              onSpeak={() =>
-                speakOneShot(
-                  `Your verified fasting blood sugar is ${latestLab.fastingSugar} milligrams per deciliter. Usual reference is up to 110.`
-                )
-              }
-            />
-            <LabGauge
-              label="HbA1c"
-              value={latestLab.hba1c}
-              unit="%"
-              min={4}
-              normalMax={5.6}
-              max={10}
-              onSpeak={() =>
-                speakOneShot(
-                  `Your HbA1c reading is ${latestLab.hba1c} percent. Usual reference is up to 5.6 percent.`
-                )
-              }
-            />
-            <LabGauge
-              label="Systolic BP"
-              value={latestLab.bpSys}
-              unit="mmHg"
-              min={80}
-              normalMax={120}
-              max={180}
-              onSpeak={() =>
-                speakOneShot(
-                  `Your systolic blood pressure is ${latestLab.bpSys}. Usual reference is up to 120.`
-                )
-              }
-            />
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#6D627C] px-0.5">Your verified readings (tap to listen)</p>
+            {summary.readings.map(reading => (
+              <ReadingGauge key={reading.id} reading={reading}
+                onSpeak={() => speakOneShot(`${reading.label}: ${reading.value ?? reading.textualValue ?? 'No value'} ${reading.unit}. Please discuss this result with your doctor.`)} />
+            ))}
           </div>
         )}
 

@@ -29,12 +29,10 @@ function getWeekDays() {
   return days;
 }
 
-// Cheat: Suggests initial essential priority for common chronic/allergy medicines (user can always override).
+// Cheat: All prescribed medicines stay visible unless the user changes the view tag.
 function isDefaultEssential(med) {
   if (typeof med.isEssential === 'boolean') return med.isEssential;
-  const text = `${med.name || ''} ${med.instruction || ''}`.toLowerCase();
-  const routineKeywords = ['vitamin', 'calcium', 'supplement', 'multivitamin', 'omega', 'biotin'];
-  return !routineKeywords.some((k) => text.includes(k));
+  return true;
 }
 
 // Cheat: Displays a real studio pill photograph blended seamlessly into each Morning, Afternoon, or Night card.
@@ -405,8 +403,8 @@ export default function MobileMedicineTimeline({
               </p>
               <p className="text-[12px] text-[#5E526E] mt-0.5 leading-snug">
                 {eventMode
-                  ? `${essentialCount} of ${medicines.length} essential alarms kept active. Others quieted.`
-                  : 'Highlight only essential medicines (e.g., BP, diabetes, allergy) for today.'}
+                  ? `${essentialCount} of ${medicines.length} medicines tagged for this view. All alarms remain active.`
+                  : 'Organize the medicine view for a busy day. All scheduled alarms remain active.'}
               </p>
             </div>
           </div>
@@ -476,7 +474,7 @@ export default function MobileMedicineTimeline({
             <p className="text-[11px] text-[#7A440E] flex items-start gap-1.5 leading-snug bg-white/75 rounded-xl p-2 border border-[#F0D9AD]">
               <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B45309]" />
               <span>
-                Tap any medicine card to change its Essential alarm tag. Always confirm with your doctor before skipping a prescribed dose.
+                Tags only change this view. Follow the prescribed schedule and ask your doctor before skipping a dose.
               </span>
             </p>
           </div>

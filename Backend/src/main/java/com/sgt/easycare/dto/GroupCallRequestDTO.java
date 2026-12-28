@@ -15,5 +15,5 @@ public class GroupCallRequestDTO {
     @NotEmpty
     @Size(min = 2, max = 5, message = "A live call needs 2 to 5 participants")
     private List<@NotBlank @Pattern(regexp = "^\\+[1-9]\\d{7,14}$",
-            message = "Every participant phone must use international format, such as +14155552671") String> participantContacts;
+            message = "Every participant phone must use international format, such as +12025550123") String> participantContacts;
 }

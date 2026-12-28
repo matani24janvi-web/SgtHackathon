@@ -7,6 +7,8 @@ import { makeId } from '../../utils/helpers.js';
 export default function ManagePatientModal({ isOpen, onClose, caregiverName, onSave }) {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [gender, setGender] = useState('Female');
   const [bloodGroup, setBloodGroup] = useState('O+');
   const [history, setHistory] = useState('');
@@ -14,51 +16,13 @@ export default function ManagePatientModal({ isOpen, onClose, caregiverName, onS
   const [doctorName, setDoctorName] = useState('');
   const [emergencyPhone, setEmergencyPhone] = useState('');
 
-  // Cheat: Creates a caregiver-owned patient object and adds it to the caregiver's patient list.
-  function handleSubmit(e) {
+  // Cheat: Saves the patient profile and optional login through the caregiver API.
+  async function handleSubmit(e) {
     e.preventDefault();
-    if (!name.trim() || !age.trim()) return;
-    onSave({
-      id: makeId('pat'),
-      onboardingSource: 'CAREGIVER',
-      name: name.trim(),
-      age: Number(age),
-      dob: '',
-      gender,
-      bloodGroup,
-      loginId: `CARE-${Math.floor(3000 + Math.random() * 6900)}`,
-      pin: '1234',
-      medicalHistory: history.trim() || 'No history entered yet',
-      allergies: allergies.trim() || 'None reported',
-      hospital: null, // Caregiver-created profiles never require a hospital
-      doctor: {
-        name: doctorName.trim() || 'Not assigned',
-        specialty: 'Family Physician',
-        phone: '',
-      },
-      emergencyContacts: [
-        {
-          id: makeId('ec'),
-          name: caregiverName || 'Primary Caregiver',
-          relation: 'Caregiver (Primary)',
-          phone: emergencyPhone.trim() || '+91 98765 43210',
-        },
-        { id: makeId('ec'), name: 'Ambulance', relation: 'Emergency Service', phone: '108' },
-      ],
-      caregivers: [
-        { name: caregiverName || 'Caregiver', role: 'Admin Caregiver', consent: 'Full Access' },
-      ],
-      medicines: [],
-      labHistory: [],
-      summaries: [],
-      documents: [],
-    });
-    setName('');
-    setAge('');
-    setHistory('');
-    setAllergies('');
-    setDoctorName('');
-    onClose();
+    const ok = await onSave({ name: name.trim(), dateOfBirth: age, gender: gender.toUpperCase(),
+      bloodGroup, medicalHistory: history, allergies, emergencyPhone, doctorName: doctorName.trim(),
+      relationship: 'Primary caregiver', email: email.trim() || null, password: password || null });
+    if (ok) { setName(''); setAge(''); setEmail(''); setPassword(''); onClose(); }
   }
 
   return (
@@ -67,6 +31,8 @@ export default function ManagePatientModal({ isOpen, onClose, caregiverName, onS
         No hospital registration needed. You manage this patient&apos;s documents, reminders, and alerts directly.
       </p>
       <form onSubmit={handleSubmit} className="space-y-3">
+        <input type="email" placeholder="Patient email for sign in (optional)" value={email} onChange={e => setEmail(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-300" />
+        <input type="password" minLength={8} required={!!email} placeholder="Patient password" value={password} onChange={e => setPassword(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-slate-300" />
         <input
           required
           placeholder="Patient Full Name"
@@ -77,8 +43,8 @@ export default function ManagePatientModal({ isOpen, onClose, caregiverName, onS
         <div className="grid grid-cols-3 gap-2.5">
           <input
             required
-            type="number"
-            placeholder="Age"
+            type="date"
+            aria-label="Date of birth"
             value={age}
             onChange={(e) => setAge(e.target.value)}
             className="px-3 py-3 rounded-xl border border-slate-300"

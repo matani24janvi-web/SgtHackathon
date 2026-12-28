@@ -12,7 +12,7 @@ public class LabTrendRepository extends PendingSqlRepository {
     // Cheat: Confirmed metrics are selected from lab_results, optionally filtered by test name and dates.
     public List<Map<String, Object>> getTrends(String patientId, String metric, String from, String to) {
         StringBuilder sql = new StringBuilder("""
-                SELECT lab_result_id AS labResultId, test_name AS testName, test_value AS value,
+                SELECT lab_result_id AS labResultId, document_id AS documentId, test_name AS testName, test_value AS value,
                        textual_value AS textualValue, unit, reference_min AS referenceMin,
                        reference_max AS referenceMax, test_date AS testDate,
                        verification_status AS verificationStatus

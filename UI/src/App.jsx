@@ -1,289 +1,241 @@
 import { useEffect, useState } from 'react';
-import { INITIAL_PATIENTS } from './data/mockData.js';
-import { getTodayISO, makeId } from './utils/helpers.js';
+import { api, loadPatient, post, request } from './api/easycare.js';
 import WelcomePage from './features/welcome/WelcomePage.jsx';
 import ChooseDashboardPage from './features/welcome/ChooseDashboardPage.jsx';
 import PatientLoginPage from './features/onboarding/PatientLoginPage.jsx';
 import CaregiverAuthPage from './features/onboarding/CaregiverAuthPage.jsx';
 import PatientDashboard from './features/patient/PatientDashboard.jsx';
 import CaregiverDashboard from './features/caregiver/CaregiverDashboard.jsx';
+import CaregiverErrorBoundary from './features/caregiver/CaregiverErrorBoundary.jsx';
+import ManagePatientModal from './features/caregiver/ManagePatientModal.jsx';
 
-const STORAGE_KEY = 'easycare_patients_v1';
-
-// Cheat: Loads saved demo patient data from localStorage or falls back to initial synthetic data.
-function loadPatients() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : INITIAL_PATIENTS;
-  } catch {
-    return INITIAL_PATIENTS;
-  }
-}
-
-// Cheat: Root component controlling language, screen navigation, and shared patient/medicine state.
+// Cheat: Screens share the current account and load patient records from Spring Boot.
 export default function App() {
   const [screen, setScreen] = useState('welcome');
   const [lang, setLang] = useState('en');
-  const [patients, setPatients] = useState(loadPatients);
-  const [activePatientId, setActivePatientId] = useState(INITIAL_PATIENTS[0].id);
-  const [caregiverName, setCaregiverName] = useState('Priya Sharma');
-  const [toast, setToast] = useState('');
+  const [patients, setPatients] = useState([]);
+  const [activePatientId, setActivePatientId] = useState(null);
+  const [caregiver, setCaregiver] = useState(null);
+  const [actorId, setActorId] = useState(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [showAdd, setShowAdd] = useState(false);
+  const [busy, setBusy] = useState(false);
 
+  // Cheat: Refresh the open dashboard so a caregiver's saved voice and doses reach the patient device.
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(patients));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [patients]);
+    if (!activePatientId || !screen.endsWith('-dashboard')) return;
+    const timer = setInterval(() => {
+      loadPatient(activePatientId).then(patient => {
+        setPatients(prev => prev.map(p => p.id === patient.id ? patient : p));
+      }).catch(() => { /* The next refresh retries after a temporary connection failure. */ });
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [activePatientId, screen]);
 
-  // Cheat: Shows a brief floating confirmation message at the top of the screen.
-  function showToast(message) {
-    setToast(message);
-    setTimeout(() => setToast(''), 2800);
+  // Cheat: Report API errors and keep the screen open so a failed save can be retried.
+  async function run(work) {
+    setError('');
+    setBusy(true);
+    try { return await work(); }
+    catch (e) { setError(e.message || 'Could not connect to the backend.'); return null; }
+    finally { setBusy(false); }
   }
 
-  // Cheat: Adds a newly created patient profile (from Hospital Setup or Caregiver onboarding).
-  function handleAddPatient(newPatient) {
-    setPatients((prev) => [newPatient, ...prev]);
-    setActivePatientId(newPatient.id);
-    showToast(`Profile created for ${newPatient.name}`);
+  async function refreshPatient(id) {
+    const patient = await loadPatient(id);
+    setPatients(prev => [...prev.filter(p => p.id !== id), patient]);
+    return patient;
+  }
+  async function loadCaregiver(id) {
+    const links = await api.caregiverPatients(id);
+    const records = await Promise.all(links.map(link => loadPatient(link.patientId)));
+    setPatients(records);
+    setActivePatientId(records[0]?.id || null);
+    setActorId(id);
+    setScreen('caregiver-dashboard');
+  }
+  async function patientLogin(email, password) {
+    return run(async () => {
+      const account = await api.loginPatient(email, password);
+      const patient = await loadPatient(account.patient_id);
+      setPatients([patient]);
+      setActivePatientId(patient.id);
+      setActorId(account.user_id);
+      setScreen('patient-dashboard');
+      return true;
+    });
+  }
+  async function setupPatient(body) {
+    return run(async () => {
+      const row = await api.setupPatient(body);
+      const patient = await loadPatient(row.patientId);
+      setPatients([patient]);
+      setActivePatientId(patient.id);
+      setActorId(patient.userId);
+      setScreen('patient-dashboard');
+      return true;
+    });
+  }
+  async function caregiverAuth(mode, body) {
+    return run(async () => {
+      const account = await api.caregiverAuth(mode, body);
+      setCaregiver(account);
+      await loadCaregiver(account.caregiverId);
+      return true;
+    });
+  }
+  async function addPatient(body) {
+    return run(async () => {
+      const row = await api.createPatient(caregiver.caregiverId, body);
+      await refreshPatient(row.patientId);
+      setActivePatientId(row.patientId);
+      setShowAdd(false);
+      setNotice('Patient saved');
+      return true;
+    });
+  }
+  async function doseAction(id, medId, action) {
+    return run(async () => {
+      const med = patients.find(p => p.id === id)?.medicines.find(m => m.id === medId);
+      if (!med?.reminderId) throw new Error('No saved dose reminder for this medicine.');
+      await api.action(id, med.reminderId, ({ taken: 'TAKEN', snoozed: 'SNOOZE', skipped: 'SKIP' })[action]);
+      await refreshPatient(id);
+      setNotice('Dose updated');
+      return true;
+    });
+  }
+  async function addMedicine(id, body) {
+    return run(async () => {
+      await api.addMedicine(id, body);
+      await refreshPatient(id);
+      setNotice('Medicine reminder saved');
+      return true;
+    });
+  }
+  async function saveVoice(id, clip) {
+    return run(async () => {
+      await api.saveVoice(id, clip);
+      await refreshPatient(id);
+      setNotice('Family voice saved');
+      return true;
+    });
+  }
+  async function generateReport(id) {
+    return run(async () => {
+      const report = await api.generateReport(id);
+      await refreshPatient(id);
+      return report;
+    });
+  }
+  async function shareReport(id, reportId) {
+    return run(async () => {
+      const share = await api.shareReport(id, reportId);
+      return window.location.origin + '/?share=' + encodeURIComponent(share.shareToken);
+    });
+  }
+  async function doctorQuestions(id, reportId) {
+    return run(async () => post(api.patient(id) + '/summaries/' + reportId + '/doctor-questions'));
+  }
+  async function confirmExtraction(id, data) {
+    return run(async () => {
+      const file = data.file || samplePdf(data.docName);
+      const doc = await api.upload(id, file, data.docType, actorId);
+      const fields = data.docType === 'Prescription'
+        ? data.medicines.flatMap(m => [
+          { fieldName: m.name, value: m.dosage, needsReview: false, confidence: 1 },
+          { fieldName: m.name + ' timing', value: m.time, needsReview: false, confidence: 1 }
+        ])
+        : data.labs.map(l => ({ fieldName: l.name, value: String(l.value), unit: l.unit,
+          referenceRange: l.refRange, needsReview: false, confidence: 1 }));
+      await api.confirm(doc.documentId, fields);
+      if (data.docType !== 'Prescription') await api.summarize(id, doc.documentId);
+      if (data.docType === 'Prescription') {
+        for (const med of data.medicines) await api.addMedicine(id, { ...med, stockCount: 0 });
+      }
+      await refreshPatient(id);
+      setNotice('Verified data saved');
+      return true;
+    });
+  }
+  function switchRole() {
+    setPatients([]);
+    setCaregiver(null);
+    setActorId(null);
+    setActivePatientId(null);
+    setScreen('choose');
+    setError('');
   }
 
-  // Cheat: Updates a medicine's status (taken, snoozed, or skipped) for the selected patient.
-  function handleDoseAction(patientId, medId, newStatus) {
-    setPatients((prev) =>
-      prev.map((pat) => {
-        if (pat.id !== patientId) return pat;
-        return {
-          ...pat,
-          medicines: pat.medicines.map((med) => {
-            if (med.id !== medId) return med;
-            const decrement = newStatus === 'taken' && med.status !== 'taken' ? 1 : 0;
-            return {
-              ...med,
-              status: newStatus,
-              stockCount: Math.max(0, med.stockCount - decrement),
-            };
-          }),
-        };
-      })
-    );
-    showToast(`Marked as ${newStatus}`);
-  }
+  const patient = patients.find(p => p.id === activePatientId);
+  const common = { lang, onLangChange: setLang, onSwitchRole: switchRole,
+    onDoseAction: doseAction, onConfirmExtraction: confirmExtraction,
+    onGenerateReport: generateReport, onShareReport: shareReport, onDoctorQuestions: doctorQuestions };
+  const shareToken = new URLSearchParams(window.location.search).get('share');
+  if (shareToken) return <SharedReport token={shareToken} />;
+  return <>
+    {(error || notice || busy) && <div role="status" className="fixed top-3 left-1/2 -translate-x-1/2 z-[100] max-w-[90vw] rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg">
+      {error || (busy ? 'Connecting to backend…' : notice)}
+      {!busy && <button className="ml-3 font-bold" onClick={() => { setError(''); setNotice(''); }}>Close</button>}
+    </div>}
+    {screen === 'welcome' && <WelcomePage lang={lang} onLangChange={setLang} onStart={() => setScreen('choose')} />}
+    {screen === 'choose' && <ChooseDashboardPage lang={lang} onLangChange={setLang}
+      onBack={() => setScreen('welcome')} onSelectPatient={() => setScreen('patient-login')}
+      onSelectCaregiver={() => setScreen('caregiver-auth')} />}
+    {screen === 'patient-login' && <PatientLoginPage lang={lang} onLangChange={setLang}
+      onBack={() => setScreen('choose')} onLogin={patientLogin} onSetup={setupPatient} />}
+    {screen === 'caregiver-auth' && <CaregiverAuthPage lang={lang} onLangChange={setLang}
+      onBack={() => setScreen('choose')} onAuthenticate={caregiverAuth} />}
+    {screen === 'patient-dashboard' && patient && <PatientDashboard {...common} patient={patient} />}
+    {screen === 'caregiver-dashboard' && (patient
+      ? <CaregiverErrorBoundary onReturn={switchRole}><CaregiverDashboard {...common} caregiverName={caregiver?.name} caregiverId={caregiver?.caregiverId} patients={patients}
+          activePatientId={activePatientId} onSelectPatient={setActivePatientId}
+          onAddMedicine={addMedicine} onSaveFamilyVoiceClip={saveVoice}
+          onAddPatient={addPatient} onAddCaregiverLink={async (id, person) => run(async () => {
+            if (!person.caregiverId) throw new Error('A caregiver account ID and consent are required.');
+            await api.putConsent(person.caregiverId, id);
+            await refreshPatient(id);
+            return true;
+          })} /></CaregiverErrorBoundary>
+      : <div className="min-h-screen app-aura p-8"><h1 className="text-2xl font-bold">Caregiver dashboard</h1>
+          <p className="my-4">Add a patient to start managing reminders.</p>
+          <button className="rounded-xl bg-purple-800 px-4 py-3 text-white" onClick={() => setShowAdd(true)}>Add Patient</button>
+          <button className="ml-4" onClick={switchRole}>Switch dashboard</button>
+          <ManagePatientModal isOpen={showAdd} onClose={() => setShowAdd(false)} caregiverName={caregiver?.name}
+            onSave={addPatient} /></div>)}
+  </>;
+}
 
-  // Cheat: Adds a confirmed medicine reminder to a patient's daily schedule.
-  function handleAddMedicine(patientId, newMed) {
-    setPatients((prev) =>
-      prev.map((pat) =>
-        pat.id === patientId
-          ? { ...pat, medicines: [...pat.medicines, newMed] }
-          : pat
-      )
-    );
-    showToast(`${newMed.name} reminder activated`);
-  }
+// Cheat: A shared link retrieves only the report allowed by its unexpired token.
+function SharedReport({ token }) {
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    request('/shared-reports/' + encodeURIComponent(token)).then(data => { if (active) setReport(data); })
+      .catch(e => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [token]);
+  return <main className="min-h-screen app-aura p-6">
+    <section className="max-w-xl mx-auto bg-white rounded-2xl p-6 space-y-3">
+      <h1 className="text-2xl font-bold">Shared health report</h1>
+      {error ? <p role="alert">{error}</p> : report ? <><p className="whitespace-pre-line">{report.summary}</p><p>{report.generatedAt}</p></> : <p>Loading report…</p>}
+      <a className="text-purple-800 underline" href="/">Open EasyCare</a>
+    </section>
+  </main>;
+}
 
-  // Cheat: Saves the caregiver's recorded family voice clip on the selected patient in this browser's demo data.
-  function handleSaveFamilyVoiceClip(patientId, clipDataUrl) {
-    setPatients((prev) => prev.map((pat) =>
-      pat.id === patientId ? { ...pat, familyVoiceClip: clipDataUrl } : pat
-    ));
-    showToast('Family voice reminder saved');
-  }
-
-  // Cheat: Links an extra family caregiver with consent permissions to a patient.
-  function handleAddCaregiverLink(patientId, caregiverObj) {
-    setPatients((prev) =>
-      prev.map((pat) =>
-        pat.id === patientId
-          ? { ...pat, caregivers: [...pat.caregivers, caregiverObj] }
-          : pat
-      )
-    );
-    showToast(`${caregiverObj.name} linked`);
-  }
-
-  // Cheat: Saves human-verified lab values, summaries, or prescription medicines after review.
-  function handleConfirmExtraction(patientId, verifiedData) {
-    const today = getTodayISO();
-    const label = new Date().toLocaleString('en-US', { month: 'short' });
-
-    setPatients((prev) =>
-      prev.map((pat) => {
-        if (pat.id !== patientId) return pat;
-
-        const nextDocs = [
-          {
-            id: makeId('doc'),
-            name: verifiedData.docName,
-            type: verifiedData.docType,
-            date: today,
-            status: 'Verified',
-          },
-          ...pat.documents,
-        ];
-
-        // Save verified lab values into trend chart + plain language summary
-        let nextLabs = [...pat.labHistory];
-        let nextSummaries = [...pat.summaries];
-        if (verifiedData.labs?.length > 0) {
-          const sugar = verifiedData.labs.find((l) => l.name.toLowerCase().includes('sugar'));
-          const hba1c = verifiedData.labs.find((l) => l.name.toLowerCase().includes('hba1c'));
-          const bp = verifiedData.labs.find((l) => l.name.toLowerCase().includes('bp'));
-          const latest = nextLabs[nextLabs.length - 1] || {
-            fastingSugar: 110,
-            hba1c: 5.8,
-            bpSys: 122,
-          };
-
-          const sugarVal = sugar ? Number(sugar.value) : latest.fastingSugar;
-          const hba1cVal = hba1c ? Number(hba1c.value) : latest.hba1c;
-          const bpVal = bp ? Number(bp.value) : latest.bpSys;
-
-          nextLabs.push({
-            date: today,
-            label: `${label}*`,
-            fastingSugar: sugarVal,
-            hba1c: hba1cVal,
-            bpSys: bpVal,
-            verified: true,
-          });
-
-          const isUrgent = sugarVal > 140 || hba1cVal > 6.5 || bpVal > 135;
-          nextSummaries = [
-            {
-              id: makeId('sum'),
-              docName: verifiedData.docName,
-              date: today,
-              verified: true,
-              urgent: isUrgent,
-              title: 'Verified Lab Report Summary',
-              plainText: {
-                en: `Verified values saved: Fasting Sugar ${sugarVal} mg/dL, HbA1c ${hba1cVal}%, Systolic BP ${bpVal} mmHg. ${isUrgent ? 'Some values appear above standard ranges — please discuss them with your doctor.' : 'Values look within typical reference ranges.'}`,
-                hi: `सत्यापित मान सेव हुए: खाली पेट शुगर ${sugarVal} mg/dL, HbA1c ${hba1cVal}%, ब्लड प्रेशर ${bpVal} mmHg। ${isUrgent ? 'कुछ मान सामान्य से अधिक हैं — कृपया डॉक्टर से चर्चा करें।' : 'मान सामान्य सीमा के भीतर दिख रहे हैं।'}`,
-                mr: `प्रमाणित मूल्ये जतन झाली: उपाशी पोटी साखर ${sugarVal} mg/dL, HbA1c ${hba1cVal}%, रक्तदाब ${bpVal} mmHg. ${isUrgent ? 'काही मूल्ये सामान्यपेक्षा जास्त आहेत — कृपया डॉक्टरांशी बोला.' : 'मूल्ये सामान्य मर्यादेत दिसत आहेत.'}`,
-              },
-              doctorQuestions: [
-                `My verified fasting sugar is ${sugarVal} mg/dL — should we review my routine checkup plan?`,
-                `How does my latest HbA1c (${hba1cVal}%) compare with my previous reports?`,
-              ],
-            },
-            ...nextSummaries,
-          ];
-        }
-
-        // Save confirmed prescription medicines to active reminders
-        const addedMeds = (verifiedData.medicines || []).map((m) => ({
-          id: makeId('med'),
-          name: m.name,
-          dosage: m.dosage,
-          slot: m.slot || 'Morning',
-          time: m.time || '08:00 AM',
-          instruction: m.instruction || 'After food',
-          status: 'pending',
-          stockCount: 15,
-          dosesPerDay: 1,
-          verifiedFromDoc: verifiedData.docName,
-        }));
-
-        return {
-          ...pat,
-          documents: nextDocs,
-          labHistory: nextLabs,
-          summaries: nextSummaries,
-          medicines: [...pat.medicines, ...addedMeds],
-        };
-      })
-    );
-
-    showToast('Verified data saved safely!');
-  }
-
-  const activePatient = patients.find((p) => p.id === activePatientId) || patients[0];
-
-  return (
-    <>
-      {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white px-5 py-2.5 rounded-full shadow-xl text-sm font-semibold">
-          {toast}
-        </div>
-      )}
-
-      {screen === 'welcome' && (
-        <WelcomePage
-          lang={lang}
-          onLangChange={setLang}
-          onStart={() => setScreen('choose')}
-        />
-      )}
-
-      {screen === 'choose' && (
-        <ChooseDashboardPage
-          lang={lang}
-          onLangChange={setLang}
-          onBack={() => setScreen('welcome')}
-          onSelectPatient={() => setScreen('patient-login')}
-          onSelectCaregiver={() => setScreen('caregiver-auth')}
-        />
-      )}
-
-      {screen === 'patient-login' && (
-        <PatientLoginPage
-          lang={lang}
-          onLangChange={setLang}
-          onBack={() => setScreen('choose')}
-          patients={patients}
-          onCreateHospitalPatient={handleAddPatient}
-          onLoginSuccess={(id) => {
-            setActivePatientId(id);
-            setScreen('patient-dashboard');
-          }}
-        />
-      )}
-
-      {screen === 'caregiver-auth' && (
-        <CaregiverAuthPage
-          lang={lang}
-          onLangChange={setLang}
-          onBack={() => setScreen('choose')}
-          onCreateCaregiverPatient={handleAddPatient}
-          onAuthComplete={(name, newPatientId) => {
-            setCaregiverName(name);
-            if (newPatientId) setActivePatientId(newPatientId);
-            setScreen('caregiver-dashboard');
-          }}
-        />
-      )}
-
-      {screen === 'patient-dashboard' && (
-        <PatientDashboard
-          patient={activePatient}
-          lang={lang}
-          onLangChange={setLang}
-          onSwitchRole={() => setScreen('choose')}
-          onDoseAction={handleDoseAction}
-          onConfirmExtraction={handleConfirmExtraction}
-        />
-      )}
-
-      {screen === 'caregiver-dashboard' && (
-        <CaregiverDashboard
-          caregiverName={caregiverName}
-          patients={patients}
-          activePatientId={activePatientId}
-          onSelectPatient={setActivePatientId}
-          lang={lang}
-          onLangChange={setLang}
-          onSwitchRole={() => setScreen('choose')}
-          onDoseAction={handleDoseAction}
-          onConfirmExtraction={handleConfirmExtraction}
-          onAddMedicine={handleAddMedicine}
-          onAddPatient={handleAddPatient}
-          onAddCaregiverLink={handleAddCaregiverLink}
-          onSaveFamilyVoiceClip={handleSaveFamilyVoiceClip}
-        />
-      )}
-    </>
-  );
+// Cheat: Demo samples have a synthetic file when the user chooses a sample instead of uploading one.
+function samplePdf(name) {
+  const stream = 'BT /F1 12 Tf 40 760 Td (Synthetic EasyCare demo document - manually reviewed) Tj ET';
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>', '<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream'];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((obj, i) => { offsets.push(pdf.length); pdf += (i + 1) + ' 0 obj\n' + obj + '\nendobj\n'; });
+  const xref = pdf.length;
+  pdf += 'xref\n0 6\n0000000000 65535 f \n' + offsets.slice(1).map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('');
+  pdf += 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+  return new File([pdf], String(name || 'synthetic').replace(/[^a-zA-Z0-9_-]/g, '_') + '.pdf', { type: 'application/pdf' });
 }

@@ -1,6 +1,8 @@
 package com.sgt.easycare.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import lombok.Getter;
@@ -23,6 +25,11 @@ public class CaregiverPatientCreateRequestDTO {
     private String medicalHistory;
     private String allergies;
     private String doctorId;
+    private String doctorName;
     private String relationship;
     private String emergencyPhone;
+    @Email
+    private String email;
+    @Size(min = 8, max = 100)
+    private String password;
 }

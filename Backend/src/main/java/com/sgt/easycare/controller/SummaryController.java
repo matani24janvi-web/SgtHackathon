@@ -13,6 +13,12 @@ public class SummaryController {
     @Autowired
     SummaryService summaryService;
 
+    // Cheat: The verified document produces English, Hindi and Marathi summaries.
+    @PostMapping("/documents/{documentId}")
+    public ResponseEntity<?> summarizeDocument(@PathVariable String patientId, @PathVariable String documentId) {
+        return ResponseEntity.ok(summaryService.summarizeDocument(patientId, documentId));
+    }
+
     // Cheat: Dashboard requests a plain-language summary in a chosen language; the service will summarize confirmed report data.
     @GetMapping("/{reportId}")
     public ResponseEntity<?> getSummary(@PathVariable String patientId,

@@ -1,7 +1,6 @@
 package com.sgt.easycare.repository;
 
 import com.sgt.easycare.dto.NotificationPreferenceRequestDTO;
-import com.sgt.easycare.exception.IntegrationNotConfiguredException;
 import com.sgt.easycare.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Repository;
 
@@ -12,14 +11,34 @@ import java.util.UUID;
 @Repository
 public class NotificationRepository extends PendingSqlRepository {
 
-    // Cheat: The current SQL has no notification_preferences table, so these settings cannot be stored yet.
+    // Cheat: Reads the patient's saved delivery preferences, defaulting to off.
     public Map<String, Object> getPreferences(String patientId) {
-        throw new IntegrationNotConfiguredException("notification_preferences table in the database schema");
+        if (findOne("SELECT patient_id FROM patients WHERE patient_id = ?", patientId) == null)
+            throw new ResourceNotFoundException("Patient not found");
+        Map<String, Object> row = findOne("""
+                SELECT sms_enabled AS smsEnabled, whatsapp_enabled AS whatsappEnabled,
+                       telegram_enabled AS telegramEnabled
+                FROM notification_preferences WHERE patient_id = ?
+                """, patientId);
+        return row == null ? Map.of("smsEnabled", false, "whatsappEnabled", false, "telegramEnabled", false) : row;
     }
 
-    // Cheat: Preference writes need a notification_preferences table, which is absent from the supplied SQL.
+    // Cheat: Saves the selected delivery channels and returns the updated settings.
     public Map<String, Object> updatePreferences(String patientId, NotificationPreferenceRequestDTO request) {
-        throw new IntegrationNotConfiguredException("notification_preferences table in the database schema");
+        Map<String, Object> current = getPreferences(patientId);
+        boolean sms = request.getSmsEnabled() == null ? enabled(current.get("smsEnabled")) : request.getSmsEnabled();
+        boolean whatsapp = request.getWhatsappEnabled() == null ? enabled(current.get("whatsappEnabled")) : request.getWhatsappEnabled();
+        boolean telegram = request.getTelegramEnabled() == null ? enabled(current.get("telegramEnabled")) : request.getTelegramEnabled();
+        jdbcTemplate.update("""
+                INSERT INTO notification_preferences (patient_id, sms_enabled, whatsapp_enabled, telegram_enabled)
+                VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE sms_enabled = VALUES(sms_enabled),
+                whatsapp_enabled = VALUES(whatsapp_enabled), telegram_enabled = VALUES(telegram_enabled)
+                """, patientId, sms, whatsapp, telegram);
+        return getPreferences(patientId);
+    }
+
+    private boolean enabled(Object value) {
+        return Boolean.TRUE.equals(value) || (value instanceof Number n && n.intValue() != 0);
     }
 
     // Cheat: Overdue pending doses are marked missed and selected as caregiver-visible alert rows.
@@ -29,7 +48,8 @@ public class NotificationRepository extends PendingSqlRepository {
                 JOIN medication_schedules s ON s.schedule_id = d.schedule_id
                 JOIN medicines m ON m.medicine_id = s.medicine_id
                 SET d.action = 'MISSED'
-                WHERE m.patient_id = ? AND d.action = 'PENDING' AND d.scheduled_at < NOW()
+                WHERE m.patient_id = ? AND ((d.action = 'PENDING' AND d.scheduled_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE))
+                    OR (d.action = 'SNOOZED' AND d.snoozed_until < DATE_SUB(NOW(), INTERVAL 15 MINUTE)))
                 """, patientId);
         return jdbcTemplate.queryForList("""
                 SELECT d.dose_log_id AS reminderId, m.medicine_id AS medicineId,

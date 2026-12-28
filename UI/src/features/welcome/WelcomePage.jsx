@@ -102,13 +102,6 @@ export default function WelcomePage({ lang, onLangChange, onStart }) {
       {/* Clean indigo translucent overlay matching the EasyCare reference */}
       <div className="absolute inset-0 bg-gradient-to-b from-[#2E328A]/65 via-[#2E328A]/58 to-[#1B1E5C]/88" />
 
-      {/* Top synthetic data note */}
-      <div className="absolute top-4 inset-x-0 z-10 flex justify-center px-4">
-        <span className="px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-white/95 text-xs font-medium tracking-wide">
-          SGT Hacks 2026 • Synthetic Demo Data Only
-        </span>
-      </div>
-
       {/* Centered EasyCare logo, language picker, and Get Started CTA */}
       <main className="relative z-10 w-full max-w-md mx-auto px-6 flex flex-col items-center text-center">
         <div className="mb-3">

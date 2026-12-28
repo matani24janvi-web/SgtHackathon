@@ -30,3 +30,17 @@ Thumbs.db
 # Vite / cache
 .vite/
 *.tsbuildinfo
+# Local credentials and personal configuration
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.pem
+*.key
+*.p12
+*.jks
+**/secrets.*
+**/credentials.*
+**/application-local.*
+**/application-secrets.*

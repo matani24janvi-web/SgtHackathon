@@ -15,6 +15,12 @@ public class HealthReportService {
     // Cheat: Asks the repository for confirmed report data and assembles a health report response.
     public Map<String, Object> generate(String patientId) { return healthReportRepository.generate(patientId); }
 
+    // Cheat: Shared report links are checked against their stored hash and expiry.
+    public Map<String, Object> readSharedReport(String token) {
+        if (token == null || token.length() > 100) throw new IllegalArgumentException("Invalid share token");
+        return healthReportRepository.readSharedReport(token);
+    }
+
     // Cheat: Validates a short share lifetime and asks the repository to create a secure report share record.
     public Map<String, Object> createShare(String patientId, String reportId, ReportShareRequestDTO request) {
         if (request.getExpiresInMinutes() != null && (request.getExpiresInMinutes() < 5 || request.getExpiresInMinutes() > 1440)) {

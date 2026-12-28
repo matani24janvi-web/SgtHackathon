@@ -12,6 +12,27 @@ import java.util.Map;
 public class SummaryService {
     @Autowired
     SummaryRepository summaryRepository;
+    @Autowired
+    GeminiSummaryService gemini;
+
+    // Cheat: After confirmation, save one informational summary in each supported language.
+    public List<Map<String, Object>> summarizeDocument(String patientId, String documentId) {
+        List<Map<String, Object>> labs = summaryRepository.getDocumentLabs(patientId, documentId);
+        if (labs.isEmpty()) throw new IllegalArgumentException("No verified lab results for this document");
+        List<String> values = new ArrayList<>();
+        for (Map<String, Object> lab : labs) {
+            Object value = lab.get("value") == null ? lab.get("textualValue") : lab.get("value");
+            if (value != null) values.add(lab.get("testName") + ": " + value
+                    + (lab.get("unit") == null ? "" : " " + lab.get("unit")));
+        }
+        List<Map<String, Object>> summaries = new ArrayList<>();
+        for (String language : List.of("ENGLISH", "HINDI", "MARATHI")) {
+            String text = gemini.summarize(labs, language,
+                    localizedSummary(language, labs.size(), String.join(", ", values)));
+            summaries.add(summaryRepository.saveSummary(patientId, documentId, language, text));
+        }
+        return summaries;
+    }
 
     // Cheat: Reads only confirmed lab rows, builds a non-diagnostic explanation, then saves it to health_reports.
     public Map<String, Object> getSummary(String patientId, String reportId, String language) {
@@ -28,7 +49,8 @@ public class SummaryService {
             }
         }
         String listedValues = values.isEmpty() ? localizedNoValues(normalizedLanguage) : String.join("; ", values);
-        String summary = localizedSummary(normalizedLanguage, labs.size(), listedValues);
+        String summary = gemini.summarize(labs, normalizedLanguage,
+                localizedSummary(normalizedLanguage, labs.size(), listedValues));
         Object documentId = data.get("documentId");
         return summaryRepository.saveSummary(patientId, documentId == null ? null : documentId.toString(),
                 normalizedLanguage, summary);

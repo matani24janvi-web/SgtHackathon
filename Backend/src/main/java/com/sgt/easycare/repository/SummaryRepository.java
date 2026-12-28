@@ -10,6 +10,19 @@ import java.util.UUID;
 @Repository
 public class SummaryRepository extends PendingSqlRepository {
 
+    // Cheat: Only verified results from this patient's document can be summarized.
+    public List<Map<String, Object>> getDocumentLabs(String patientId, String documentId) {
+        if (findOne("SELECT document_id FROM medical_documents WHERE document_id = ? AND patient_id = ?",
+                documentId, patientId) == null) throw new ResourceNotFoundException("Document not found");
+        return jdbcTemplate.queryForList("""
+                SELECT test_name AS testName, test_value AS value, textual_value AS textualValue, unit,
+                       reference_min AS referenceMin, reference_max AS referenceMax, test_date AS testDate
+                FROM lab_results WHERE patient_id = ? AND document_id = ?
+                  AND verification_status IN ('VERIFIED', 'CORRECTED')
+                ORDER BY test_name
+                """, patientId, documentId);
+    }
+
     // Cheat: Summary source query returns only the patient's selected report and human-verified lab values.
     public Map<String, Object> getConfirmedReportData(String patientId, String reportId) {
         Map<String, Object> report = findOne("""

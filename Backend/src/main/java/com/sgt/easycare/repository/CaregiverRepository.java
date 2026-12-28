@@ -36,15 +36,29 @@ public class CaregiverRepository extends PendingSqlRepository {
 
     // Cheat: Patient and caregiver link are saved together, with an optional primary emergency contact.
     @Transactional
-    public Map<String, Object> createPatient(String caregiverId, CaregiverPatientCreateRequestDTO request) {
+    public Map<String, Object> createPatient(String caregiverId, CaregiverPatientCreateRequestDTO request, String passwordHash) {
         String patientId = UUID.randomUUID().toString();
         String linkId = UUID.randomUUID().toString();
+        String doctorId = request.getDoctorId();
+        if (doctorId == null && request.getDoctorName() != null && !request.getDoctorName().isBlank()) {
+            doctorId = UUID.randomUUID().toString();
+            jdbcTemplate.update("INSERT INTO doctors (doctor_id, doctor_name) VALUES (?, ?)",
+                    doctorId, request.getDoctorName().trim());
+        }
+        String userId = null;
+        if (passwordHash != null) {
+            userId = UUID.randomUUID().toString();
+            jdbcTemplate.update("""
+                    INSERT INTO users (user_id, full_name, email, password_hash, role)
+                    VALUES (?, ?, ?, ?, 'PATIENT')
+                    """, userId, request.getName(), request.getEmail(), passwordHash);
+        }
         jdbcTemplate.update("""
-                INSERT INTO patients (patient_id, full_name, date_of_birth, gender, blood_group,
-                    medical_history, known_allergies, onboarding_source, preferred_language)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'CAREGIVER', 'ENGLISH')
-                """, patientId, request.getName(), request.getDateOfBirth(), request.getGender(),
-                request.getBloodGroup(), request.getMedicalHistory(), request.getAllergies());
+                INSERT INTO patients (patient_id, user_id, full_name, date_of_birth, gender, blood_group,
+                    medical_history, known_allergies, onboarding_source, preferred_language, doctor_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'CAREGIVER', 'ENGLISH', ?)
+                """, patientId, userId, request.getName(), request.getDateOfBirth(), request.getGender(),
+                request.getBloodGroup(), request.getMedicalHistory(), request.getAllergies(), doctorId);
 
         jdbcTemplate.update("""
                 INSERT INTO caregiver_patients

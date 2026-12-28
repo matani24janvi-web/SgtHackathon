@@ -13,23 +13,31 @@ import java.util.UUID;
 public class ReminderRepository extends PendingSqlRepository {
 
     // Cheat: Today's active medicine schedules create pending dose rows once, then return them for the reminder screen.
-    @Transactional
     public List<Map<String, Object>> getToday(String patientId) {
-        jdbcTemplate.update("""
-                INSERT IGNORE INTO dose_logs (dose_log_id, schedule_id, scheduled_at, action)
-                SELECT UUID(), s.schedule_id, TIMESTAMP(CURRENT_DATE, s.reminder_time), 'PENDING'
+        // Read schedules without locking joined tables, then insert each occurrence independently.
+        // The unique (schedule_id, scheduled_at) key makes concurrent requests idempotent.
+        List<Map<String, Object>> schedules = jdbcTemplate.queryForList("""
+                SELECT s.schedule_id AS scheduleId, TIMESTAMP(CURRENT_DATE, s.reminder_time) AS scheduledAt
                 FROM medication_schedules s
                 JOIN medicines m ON m.medicine_id = s.medicine_id
                 WHERE m.patient_id = ? AND m.status = 'ACTIVE' AND s.is_enabled = TRUE
                   AND s.frequency = 'DAILY' AND m.start_date <= CURRENT_DATE
                   AND (m.end_date IS NULL OR m.end_date >= CURRENT_DATE)
                 """, patientId);
+        for (Map<String, Object> schedule : schedules) {
+            jdbcTemplate.update("""
+                    INSERT IGNORE INTO dose_logs (dose_log_id, schedule_id, scheduled_at, action)
+                    VALUES (?, ?, ?, 'PENDING')
+                    """, UUID.randomUUID().toString(), schedule.get("scheduleId"), schedule.get("scheduledAt"));
+        }
         return jdbcTemplate.queryForList("""
                 SELECT d.dose_log_id AS reminderId, d.schedule_id AS scheduleId,
                        m.medicine_id AS medicineId, m.medicine_name AS medicineName, m.dosage AS dose,
-                       m.instructions AS instruction, s.reminder_time AS reminderTime,
-                       d.scheduled_at AS scheduledAt, d.action, d.action_at AS actionAt,
-                       d.snoozed_until AS snoozedUntil
+                       m.instructions AS instruction, TIME_FORMAT(s.reminder_time, '%H:%i:%s') AS reminderTime,
+                       DATE_FORMAT(d.scheduled_at, '%Y-%m-%dT%H:%i:%s') AS scheduledAt, d.action,
+                       DATE_FORMAT(d.action_at, '%Y-%m-%dT%H:%i:%s') AS actionAt,
+                       DATE_FORMAT(d.snoozed_until, '%Y-%m-%dT%H:%i:%s') AS snoozedUntil,
+                       m.remaining_quantity AS remainingQuantity
                 FROM dose_logs d
                 JOIN medication_schedules s ON s.schedule_id = d.schedule_id
                 JOIN medicines m ON m.medicine_id = s.medicine_id
@@ -91,7 +99,8 @@ public class ReminderRepository extends PendingSqlRepository {
                 JOIN medication_schedules s ON s.schedule_id = d.schedule_id
                 JOIN medicines m ON m.medicine_id = s.medicine_id
                 SET d.action = 'MISSED'
-                WHERE m.patient_id = ? AND d.action = 'PENDING' AND d.scheduled_at < NOW()
+                WHERE m.patient_id = ? AND ((d.action = 'PENDING' AND d.scheduled_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE))
+                    OR (d.action = 'SNOOZED' AND d.snoozed_until < DATE_SUB(NOW(), INTERVAL 15 MINUTE)))
                 """, patientId);
         return findOne("""
                 SELECT COUNT(*) AS totalDoses,

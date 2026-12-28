@@ -40,17 +40,47 @@ public class TwilioWhatsAppService {
     @Value("${twilio.whatsapp-media-url:}")
     private String whatsappMediaUrl;
 
+    @Value("${twilio.reminder-content-sid:}")
+    private String reminderContentSid;
+
+    @Value("${twilio.reminder-content-variables:}")
+    private String reminderContentVariables;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    // Cheat: Sends a rich formatted WhatsApp message (with optional image URL) using Twilio ContentSid or Sandbox Body mode.
+    // Sends a template when configured, otherwise a session message with optional media.
     public Map<String, Object> sendMessage(String recipientPhone, String message) {
         return sendMessage(recipientPhone, message, whatsappMediaUrl);
     }
 
-    // Cheat: Sends a WhatsApp message with an optional custom header image URL via Twilio's Messages API.
     public Map<String, Object> sendMessage(String recipientPhone, String message, String mediaUrl) {
+        return sendWithContent(recipientPhone, whatsappContentSid, "", message, mediaUrl);
+    }
+
+    // Scheduled messages use a dedicated approved template, or a session message within 24 hours.
+    public Map<String, Object> sendReminder(String recipientPhone, String message, String time) {
+        if (!isBlank(reminderContentSid)) {
+            String variables = isBlank(reminderContentVariables) ? ""
+                    : reminderContentVariables.replace("{time}", time).replace("{message}", message);
+            return sendWithContent(recipientPhone, reminderContentSid, variables);
+        }
+        return sendWithContent(recipientPhone, "", "", message);
+    }
+
+    private Map<String, Object> sendWithContent(String recipientPhone, String contentSid, String variables) {
+        if (isBlank(contentSid)) {
+            throw new IntegrationNotConfiguredException("TWILIO_WHATSAPP_CONTENT_SID");
+        }
+        return sendWithContent(recipientPhone, contentSid, variables, "");
+    }
+
+    private Map<String, Object> sendWithContent(String recipientPhone, String contentSid, String variables, String body) {
+        return sendWithContent(recipientPhone, contentSid, variables, body, "");
+    }
+
+    private Map<String, Object> sendWithContent(String recipientPhone, String contentSid, String variables, String body, String mediaUrl) {
         if (isBlank(accountSid) || isBlank(authToken) || isBlank(whatsappFrom)) {
             throw new IntegrationNotConfiguredException(
                     "Twilio WhatsApp settings (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM)");
@@ -59,19 +89,14 @@ public class TwilioWhatsAppService {
             throw new IntegrationNotConfiguredException("TWILIO_WHATSAPP_FROM must start with whatsapp:");
         }
 
-        StringBuilder formBuilder = new StringBuilder()
-                .append("To=").append(encode("whatsapp:" + recipientPhone))
-                .append("&From=").append(encode(whatsappFrom));
-
-        if (!isBlank(whatsappContentSid)) {
-            formBuilder.append("&ContentSid=").append(encode(whatsappContentSid));
+        String form = "To=" + encode("whatsapp:" + recipientPhone) + "&From=" + encode(whatsappFrom);
+        if (!isBlank(contentSid)) {
+            form += "&ContentSid=" + encode(contentSid);
+            if (!isBlank(variables)) form += "&ContentVariables=" + encode(variables);
         } else {
-            formBuilder.append("&Body=").append(encode(message == null ? "" : message));
-            if (!isBlank(mediaUrl)) {
-                formBuilder.append("&MediaUrl=").append(encode(mediaUrl.trim()));
-            }
+            form += "&Body=" + encode(body == null ? "" : body);
+            if (!isBlank(mediaUrl)) form += "&MediaUrl=" + encode(mediaUrl.trim());
         }
-        String form = formBuilder.toString();
         String credentials = Base64.getEncoder().encodeToString(
                 (accountSid + ":" + authToken).getBytes(StandardCharsets.UTF_8));
         HttpRequest request = HttpRequest.newBuilder()

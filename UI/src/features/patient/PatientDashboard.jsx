@@ -28,10 +28,12 @@ import VerificationScreen from '../shared/VerificationScreen.jsx';
 import ReportSummaryCard from '../shared/ReportSummaryCard.jsx';
 import HealthReportModal from '../shared/HealthReportModal.jsx';
 import FamilyVoiceReminder from '../shared/FamilyVoiceReminder.jsx';
+import NotificationSettings from '../shared/NotificationSettings.jsx';
 import PatientProfileView from './PatientProfileView.jsx';
 import MobilePatientShell from './MobilePatientShell.jsx';
 import { calculateAdherence, speakText, stopSpeaking } from '../../utils/helpers.js';
 import { LANGUAGES, getText } from '../../data/translations.js';
+import { api, post } from '../../api/easycare.js';
 
 // Cheat: Elderly-first Patient Dashboard styled like the reference app with calm plum hero card, dose timeline, AI insights, and SOS.
 export default function PatientDashboard({
@@ -41,6 +43,9 @@ export default function PatientDashboard({
   onSwitchRole,
   onDoseAction,
   onConfirmExtraction,
+  onGenerateReport,
+  onShareReport,
+  onDoctorQuestions,
 }) {
   const t = getText(lang);
   const [activeTab, setActiveTab] = useState('home');
@@ -48,7 +53,20 @@ export default function PatientDashboard({
   const [pendingExtraction, setPendingExtraction] = useState(null);
   const [showSOS, setShowSOS] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [familyCall, setFamilyCall] = useState(null);
+  const [familyPhone, setFamilyPhone] = useState('');
+
+  async function requestFamilyCall(phone = '') {
+    setFamilyCall({ loading: true });
+    try {
+      await post(api.patient(patient.id) + '/family-call', phone ? { familyPhone: phone.trim() } : {});
+      setFamilyCall({ message: 'Twilio accepted the call request. Check call logs for connection status.' });
+    } catch (error) {
+      setFamilyCall({ error: error.message || 'Could not request the call.' });
+    }
+  }
 
   const adherence = calculateAdherence(patient.medicines);
   const firstName = patient.name.split(' ')[0];
@@ -88,8 +106,8 @@ export default function PatientDashboard({
   }
 
   // Cheat: Saves verified extraction results and routes to the updated tab.
-  function handleExtractionConfirmed(verifiedData) {
-    onConfirmExtraction(patient.id, verifiedData);
+  async function handleExtractionConfirmed(verifiedData) {
+    if (!await onConfirmExtraction(patient.id, verifiedData)) return;
     setPendingExtraction(null);
     setActiveTab(verifiedData.medicines?.length > 0 ? 'home' : 'reports');
   }
@@ -111,9 +129,35 @@ export default function PatientDashboard({
         onOpenUpload={() => setShowUpload(true)}
         onOpenReport={() => setShowReport(true)}
         onOpenSOS={() => setShowSOS(true)}
+        onFamilyCall={() => requestFamilyCall()}
         onDoseAction={onDoseAction}
+        onGenerateReport={onGenerateReport}
+        onShareReport={onShareReport}
+        onOpenNotifications={() => setShowNotifications(true)}
       />
+      {showNotifications && <NotificationSettings patientId={patient.id} onClose={() => setShowNotifications(false)} />}
+      <Modal isOpen={Boolean(familyCall)} onClose={() => { setFamilyCall(null); setFamilyPhone(''); }} title="Family emergency call">
+        <div className="space-y-3">
+          <p className="text-sm">Twilio connects the patient and family member by calling both numbers.</p>
+          {familyCall?.loading && <p role="status">Requesting call…</p>}
+          {familyCall?.message && <p role="status" className="text-emerald-700">{familyCall.message}</p>}
+          {familyCall?.error && <p role="alert" className="text-red-700">{familyCall.error}</p>}
+          {familyCall?.error?.includes('family phone number') && <form className="space-y-2" onSubmit={e => {
+            e.preventDefault();
+            requestFamilyCall(familyPhone);
+          }}>
+            <label className="block text-sm font-bold">Family phone (international format)
+              <input required type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+91..." value={familyPhone}
+                onChange={e => setFamilyPhone(e.target.value)} className="block w-full border rounded-xl px-3 py-2 mt-1" />
+            </label>
+            <button type="submit" className="bg-[#5B2A86] text-white rounded-full px-4 py-2 font-bold">Connect call</button>
+          </form>}
+          <p className="text-xs text-[#6E637E]">Trial calls require verified numbers and a valid Twilio voice caller ID.</p>
+        </div>
+      </Modal>
 
+      <FamilyVoiceReminder key={patient.id} patientId={patient.id} clip={patient.familyVoiceClip}
+        medicines={patient.medicines} mode="patient" />
       {/* Keep legacy desktop shell hidden so nothing is lost if needed */}
       <div className="hidden">
       {/* Floating pill header matching EasyCare plum-and-cream theme */}
@@ -393,14 +437,10 @@ export default function PatientDashboard({
           </div>
         )}
 
-        {activeTab === 'profile' && <PatientProfileView patient={patient} />}
+        {activeTab === 'profile' && <PatientProfileView patient={patient}
+          onGenerateReport={onGenerateReport} onShareReport={onShareReport} />}
 
-        <FamilyVoiceReminder
-          patientId={patient.id}
-          clip={patient.familyVoiceClip}
-          medicines={patient.medicines}
-          mode="patient"
-        />
+
       </main>
 
       <EmergencySideButtons
@@ -430,6 +470,10 @@ export default function PatientDashboard({
       )}
 
       <HealthReportModal
+        key={patient.id}
+        onGenerateReport={onGenerateReport}
+        onShareReport={onShareReport}
+        onDoctorQuestions={onDoctorQuestions}
         isOpen={showReport}
         onClose={() => setShowReport(false)}
         patient={patient}

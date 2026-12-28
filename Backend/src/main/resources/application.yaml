@@ -1,4 +1,8 @@
 spring:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:integration-schema.sql
   application:
     name: easycare-backend
 
@@ -22,3 +26,20 @@ twilio:
   whatsapp-from: ${TWILIO_WHATSAPP_FROM:whatsapp:+17372508034}
   whatsapp-content-sid: ${TWILIO_WHATSAPP_CONTENT_SID:HXfe5ab5f00277942d4d4200328b4d403c}
   public-base-url: ${TWILIO_PUBLIC_BASE_URL:}
+  sms-from-number: ${TWILIO_SMS_FROM_NUMBER:}
+  voice-from-number: ${TWILIO_VOICE_FROM_NUMBER:}
+  whatsapp-media-url: ${TWILIO_WHATSAPP_MEDIA_URL:}
+  reminder-content-sid: ${TWILIO_REMINDER_CONTENT_SID:}
+  reminder-content-variables: ${TWILIO_REMINDER_CONTENT_VARIABLES:}
+
+easycare:
+  reminders:
+    enabled: ${EASYCARE_REMINDERS_ENABLED:false}
+    patient-id: ${EASYCARE_REMINDER_PATIENT_ID:}
+    recipient-phone: ${EASYCARE_REMINDER_PHONE:}
+    family-phone: ${EASYCARE_FAMILY_PHONE:}
+    zone: Asia/Kolkata
+
+gemini:
+  api-key: ${GEMINI_API_KEY:}
+  model: ${GEMINI_MODEL:gemini-2.5-flash}

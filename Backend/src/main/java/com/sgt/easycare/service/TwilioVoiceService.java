@@ -38,6 +38,12 @@ public class TwilioVoiceService {
     @Value("${twilio.from-number:}")
     private String fromNumber;
 
+    @Value("${twilio.voice-from-number:}")
+    private String voiceFromNumber;
+
+    @Value("${twilio.whatsapp-from:}")
+    private String whatsappFrom;
+
     @Value("${twilio.public-base-url:}")
     private String publicBaseUrl;
 
@@ -47,9 +53,9 @@ public class TwilioVoiceService {
 
     // Cheat: Creates one outbound Twilio call per participant, and TwiML joins all answered calls to one conference.
     public Map<String, Object> startConference(List<String> participantContacts) {
-        if (isBlank(accountSid) || isBlank(authToken) || isBlank(fromNumber)) {
+        if (isBlank(accountSid) || isBlank(authToken) || !hasVoiceSender()) {
             throw new IntegrationNotConfiguredException(
-                    "Twilio Voice credentials (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER)");
+                    "Twilio Voice sender (TWILIO_VOICE_FROM_NUMBER must be a voice number or verified caller ID)");
         }
 
         String conferenceName = "easycare-" + UUID.randomUUID();
@@ -96,8 +102,11 @@ public class TwilioVoiceService {
 
     // Cheat: Sends one participant call request to Twilio and returns its call SID and current status.
     private Map<String, Object> createCall(String participantPhone, String twiml, String callbackUrl) {
+        if (isBlank(accountSid) || isBlank(authToken) || !hasVoiceSender()) {
+            throw new IntegrationNotConfiguredException("Twilio Voice sender (TWILIO_VOICE_FROM_NUMBER)");
+        }
         String form = "To=" + encode(participantPhone)
-                + "&From=" + encode(fromNumber);
+                + "&From=" + encode(isBlank(voiceFromNumber) ? fromNumber : voiceFromNumber);
         if (twiml != null) {
             form += "&Twiml=" + encode(twiml);
         } else {
@@ -140,6 +149,12 @@ public class TwilioVoiceService {
     // Cheat: Checks that Twilio account credentials and the configured caller number are present.
     private boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    private boolean hasVoiceSender() {
+        String sender = isBlank(voiceFromNumber) ? fromNumber : voiceFromNumber;
+        return !isBlank(sender) && !sender.startsWith("whatsapp:")
+                && !("whatsapp:" + sender).equals(whatsappFrom);
     }
 
     // Cheat: Encodes each call field so phone numbers and TwiML can be sent in the form body.

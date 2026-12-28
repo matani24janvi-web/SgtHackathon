@@ -26,7 +26,7 @@ public class MedicineRepository extends PendingSqlRepository {
                        m.start_date AS startDate, m.end_date AS endDate, m.total_quantity AS totalQuantity,
                        m.remaining_quantity AS remainingQuantity, m.quantity_unit AS quantityUnit,
                        m.low_stock_threshold AS lowStockThreshold, m.status,
-                       s.schedule_id AS scheduleId, s.reminder_time AS reminderTime,
+                       s.schedule_id AS scheduleId, TIME_FORMAT(s.reminder_time, '%H:%i:%s') AS reminderTime,
                        s.frequency, s.is_enabled AS scheduleEnabled
                 FROM medicines m
                 LEFT JOIN medication_schedules s ON s.medicine_id = m.medicine_id AND s.is_enabled = TRUE

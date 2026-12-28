@@ -20,9 +20,16 @@ const METRICS = [
 
 // Cheat: Plots verified lab trends over time using the soft plum and amber palette.
 export default function TrendChart({ labHistory = [], title = 'Verified Health Trends' }) {
-  const [activeKey, setActiveKey] = useState('fastingSugar');
+  const [activeKey, setActiveKey] = useState(null);
   const verifiedData = labHistory.filter((item) => item.verified);
-  const metric = METRICS.find((m) => m.key === activeKey) || METRICS[0];
+  const available = new Map();
+  for (const day of [...verifiedData].reverse()) {
+    for (const [key, entry] of Object.entries(day.metrics || {})) {
+      if (!available.has(key)) available.set(key, METRICS.find(m => m.key === key) || { ...entry, color: '#5B2A86' });
+    }
+  }
+  const metrics = available.size ? [...available.values()] : METRICS;
+  const metric = metrics.find((m) => m.key === activeKey) || metrics[0];
 
   return (
     <Card>
@@ -37,13 +44,13 @@ export default function TrendChart({ labHistory = [], title = 'Verified Health T
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
-        {METRICS.map((m) => (
+        {metrics.map((m) => (
           <button
             key={m.key}
             type="button"
             onClick={() => setActiveKey(m.key)}
             className={`px-3.5 py-2 rounded-full text-sm font-bold border transition cursor-pointer ${
-              activeKey === m.key
+              metric.key === m.key
                 ? 'bg-[#5B2A86] text-white border-[#5B2A86] shadow-sm'
                 : 'bg-[#FAF7FD] text-[#4C2370] border-[#E3D6F0] hover:bg-[#F2EAF9]'
             }`}
@@ -68,12 +75,12 @@ export default function TrendChart({ labHistory = [], title = 'Verified Health T
                 formatter={(value) => [`${value} ${metric.unit}`, metric.label]}
                 contentStyle={{ borderRadius: 16, borderColor: '#E3D6F0', boxShadow: '0 8px 24px rgba(91,42,134,0.12)' }}
               />
-              <ReferenceLine
+              {metric.limit != null && <ReferenceLine
                 y={metric.limit}
                 stroke="#B8A9C9"
                 strokeDasharray="4 4"
                 label={{ value: `Ref ${metric.limit}`, fontSize: 11, fill: '#7A6F8B', position: 'insideTopRight' }}
-              />
+              />}
               <Line
                 type="monotone"
                 dataKey={metric.key}

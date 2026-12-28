@@ -42,10 +42,10 @@ Repositories use parameterized `JdbcTemplate` SQL against `Database/medical_repo
 - Patient setup now needs `name`, `email`, `password`, and `dateOfBirth`; optional profile fields follow the database columns.
 - Caregiver registration/login uses `email` and `password`. Caregiver-created profiles use `dateOfBirth` rather than age because the SQL schema stores date of birth.
 - Multipart document upload requires `file`, `documentType` (`PRESCRIPTION` or `LAB_REPORT`), and `uploadedBy` (a valid `users.user_id`).
-- Twilio test SMS: `POST /api/patients/{patientId}/notifications/sms/test` with `{"recipientPhone":"+14155552671"}`. This sends one fixed synthetic test message.
-- Twilio test WhatsApp: `POST /api/patients/{patientId}/notifications/whatsapp/test` with `{"recipientPhone":"+14155552671"}`. The recipient must first join the Twilio Sandbox; set `TWILIO_WHATSAPP_FROM` to the sender shown in the trial flow and `TWILIO_WHATSAPP_CONTENT_SID` to the approved template SID.
-- Twilio live conference: `POST /api/caregivers/group-calls` with `{"participantContacts":["+14155552671","+14155552672"]}`. Twilio calls both numbers and bridges answered participants. Use only consenting participants; a call starts immediately.
-- Twilio reminder call: `POST /api/patients/{patientId}/reminders/{reminderId}/voice-call` with `{"recipientPhone":"+14155552671"}`. This immediately calls the supplied verified number; `TWILIO_PUBLIC_BASE_URL` must point to the running backend so Twilio can fetch the prompt and post the answer. Speech matching records only clear supported phrases; unclear answers remain pending.
+- Twilio test SMS: `POST /api/patients/{patientId}/notifications/sms/test` with `{"recipientPhone":"+12025550123"}`. This sends one fixed synthetic test message.
+- Twilio test WhatsApp: `POST /api/patients/{patientId}/notifications/whatsapp/test` with `{"recipientPhone":"+12025550123"}`. The recipient must first join the Twilio Sandbox; set `TWILIO_WHATSAPP_FROM` to the sender shown in the trial flow and `TWILIO_WHATSAPP_CONTENT_SID` to the approved template SID.
+- Twilio live conference: `POST /api/caregivers/group-calls` with `{"participantContacts":["+12025550123","+12025550123"]}`. Twilio calls both numbers and bridges answered participants. Use only consenting participants; a call starts immediately.
+- Twilio reminder call: `POST /api/patients/{patientId}/reminders/{reminderId}/voice-call` with `{"recipientPhone":"+12025550123"}`. This immediately calls the supplied verified number; `TWILIO_PUBLIC_BASE_URL` must point to the running backend so Twilio can fetch the prompt and post the answer. Speech matching records only clear supported phrases; unclear answers remain pending.
 - Caregiver missed-dose SMS: `POST /api/patients/{patientId}/notifications/missed-dose-alerts/{reminderId}/send-sms`. It sends to linked caregivers with saved phone numbers.
 
 ## Run from IntelliJ

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, Play, Square, Volume2 } from 'lucide-react';
+import { Mic, Play, Square } from 'lucide-react';
 import Card from '../../components/Card.jsx';
 import Button from '../../components/Button.jsx';
 
@@ -15,13 +15,6 @@ function getReminderMinute(time) {
 // Cheat: Keeps one short family recording shared by this patient in this browser's saved demo profile.
 export default function FamilyVoiceReminder({ patientId, clip, medicines = [], mode, onSave }) {
   const [recording, setRecording] = useState(false);
-  const [alarmsEnabled, setAlarmsEnabled] = useState(() => {
-    try {
-      return localStorage.getItem(`easycare_family_voice_enabled_${patientId}`) === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [message, setMessage] = useState('');
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
@@ -62,8 +55,10 @@ export default function FamilyVoiceReminder({ patientId, clip, medicines = [], m
         }
         const reader = new FileReader();
         reader.onload = () => {
-          onSave(reader.result);
-          setMessage('Family voice reminder saved on this device.');
+          Promise.resolve(onSave(reader.result)).then((ok) => {
+            if (ok !== null && ok !== false) setMessage('Family voice reminder saved.');
+            else setMessage('Could not save the recording. Please try again.');
+          });
         };
         reader.onerror = () => setMessage('Could not save that recording. Please try again.');
         reader.readAsDataURL(blob);
@@ -86,49 +81,44 @@ export default function FamilyVoiceReminder({ patientId, clip, medicines = [], m
   }
 
   // Cheat: Plays the saved family recording now, which also unlocks audio for later alarms in this open app.
-  function playClip() {
+  async function playClip() {
     if (!clip) return;
     audioRef.current?.pause();
     audioRef.current = new Audio(clip);
-    audioRef.current.play()
-      .then(() => setMessage('Playing the family voice reminder.'))
-      .catch(() => setMessage('Tap Play voice again to allow audio in this browser.'));
+    try {
+      await audioRef.current.play();
+      setMessage('Playing the family voice reminder.');
+      return true;
+    } catch {
+      setMessage('Tap Play voice now to allow audio in this browser.');
+      return false;
+    }
   }
 
   // Cheat: Checks every few seconds for an unhandled medicine time and plays the clip once for that dose today.
   useEffect(() => {
-    if (mode !== 'patient' || !alarmsEnabled || !clip) return undefined;
+    if (mode !== 'patient' || !clip) return undefined;
     function checkReminderTime() {
       const now = new Date();
       const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const currentMinute = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      const dueMedicine = medicines.find((medicine) =>
-        ['pending', 'snoozed'].includes(String(medicine.status).toLowerCase())
-        && getReminderMinute(medicine.time) === currentMinute
-      );
-      if (!dueMedicine) return;
-      const alarmKey = `easycare_family_voice_played_${patientId}_${dueMedicine.id}_${today}`;
-      if (localStorage.getItem(alarmKey)) return;
-      playClip();
-      localStorage.setItem(alarmKey, 'true');
+      const dueMedicines = medicines.filter((medicine) => {
+        if (medicine.status === 'snoozed' && medicine.snoozedUntil) {
+          const due = new Date(medicine.snoozedUntil);
+          return now >= due && now - due < 60000;
+        }
+        return medicine.status === 'pending' && getReminderMinute(medicine.time) === currentMinute;
+      });
+      const keys = dueMedicines.map(medicine =>
+        `easycare_family_voice_played_${patientId}_${medicine.id}_${today}_${medicine.snoozedUntil || 'scheduled'}`
+      ).filter(key => !localStorage.getItem(key));
+      if (!keys.length) return;
+      playClip().then((played) => { if (played) keys.forEach(key => localStorage.setItem(key, 'true')); });
     }
     checkReminderTime();
     const interval = setInterval(checkReminderTime, 5000);
     return () => clearInterval(interval);
-  }, [alarmsEnabled, clip, medicines, mode, patientId]);
-
-  // Cheat: Lets the patient enable or pause the family voice alarm and remembers that choice on this device.
-  function toggleAlarms() {
-    const nextValue = !alarmsEnabled;
-    setAlarmsEnabled(nextValue);
-    try {
-      localStorage.setItem(`easycare_family_voice_enabled_${patientId}`, String(nextValue));
-    } catch {
-      setMessage('Could not save the alarm setting on this device.');
-    }
-    if (nextValue) playClip();
-    else setMessage('Family voice alarms are paused.');
-  }
+  }, [clip, medicines, mode, patientId]);
 
   if (mode === 'caregiver') {
     return (
@@ -139,7 +129,7 @@ export default function FamilyVoiceReminder({ patientId, clip, medicines = [], m
           </span>
           <div className="min-w-0 flex-1">
             <h3 className="font-extrabold text-[#1F1630]">Family voice reminder</h3>
-            <p className="text-xs text-[#6B5F7A]">Record a short message for the patient. It stays in this browser’s demo profile.</p>
+            <p className="text-xs text-[#6B5F7A]">Record a short message for this patient. It will be saved on the backend.</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -163,29 +153,6 @@ export default function FamilyVoiceReminder({ patientId, clip, medicines = [], m
     );
   }
 
-  return (
-    <Card className="space-y-3 border border-[#E9DDF3]">
-      <div className="flex items-start gap-3">
-        <span className="w-11 h-11 shrink-0 rounded-2xl bg-[#F2EAF9] text-[#5B2A86] flex items-center justify-center">
-          <Volume2 className="w-5 h-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-extrabold text-[#1F1630]">Family voice alarm</h3>
-          <p className="text-xs text-[#6B5F7A]">{clip ? 'Plays at medicine times while this dashboard is open.' : 'A caregiver can record your family reminder from their dashboard.'}</p>
-        </div>
-      </div>
-      {clip && (
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={toggleAlarms}>
-            {alarmsEnabled ? 'Pause alarms' : 'Turn on alarms'}
-          </Button>
-          <button type="button" onClick={playClip} className="px-3 py-2 rounded-full border border-[#DFD2EC] text-sm font-bold text-[#5B2A86] flex items-center gap-1.5">
-            <Play className="w-4 h-4" /> Play voice now
-          </button>
-        </div>
-      )}
-      {message && <p role="status" className="text-xs text-[#6B5F7A]">{message}</p>}
-      <p className="text-[11px] text-[#7A6F8B]">Keep EasyCare open and allow sound for scheduled alarms.</p>
-    </Card>
-  );
+  // Patient playback runs without a visible control.
+  return null;
 }

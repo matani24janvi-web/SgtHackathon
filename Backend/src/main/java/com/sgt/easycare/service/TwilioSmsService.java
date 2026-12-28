@@ -32,17 +32,25 @@ public class TwilioSmsService {
     @Value("${twilio.from-number:}")
     private String fromNumber;
 
+    @Value("${twilio.sms-from-number:}")
+    private String smsFromNumber;
+
+    @Value("${twilio.whatsapp-from:}")
+    private String whatsappFrom;
+
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
     // Cheat: Sends an SMS through Twilio's Messages API using credentials kept in environment-backed config.
     public Map<String, Object> sendSms(String recipientPhone, String message) {
-        if (isBlank(accountSid) || isBlank(authToken) || isBlank(fromNumber)) {
-            throw new IntegrationNotConfiguredException("Twilio SMS credentials (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER)");
+        String sender = isBlank(smsFromNumber) ? fromNumber : smsFromNumber;
+        if (isBlank(accountSid) || isBlank(authToken) || isBlank(sender)
+                || sender.startsWith("whatsapp:") || ("whatsapp:" + sender).equals(whatsappFrom)) {
+            throw new IntegrationNotConfiguredException("Twilio SMS-capable sender (TWILIO_SMS_FROM_NUMBER)");
         }
         String form = "To=" + encode(recipientPhone)
-                + "&From=" + encode(fromNumber)
+                + "&From=" + encode(sender)
                 + "&Body=" + encode(message);
         String credentials = Base64.getEncoder().encodeToString(
                 (accountSid + ":" + authToken).getBytes(StandardCharsets.UTF_8));

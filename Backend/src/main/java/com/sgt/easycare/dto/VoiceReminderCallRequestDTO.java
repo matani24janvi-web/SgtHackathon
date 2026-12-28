@@ -9,6 +9,6 @@ import lombok.Setter;
 @Setter
 public class VoiceReminderCallRequestDTO {
     @NotBlank
-    @Pattern(regexp = "^\\+[1-9]\\d{7,14}$", message = "Phone must use international format, such as +14155552671")
+    @Pattern(regexp = "^\\+[1-9]\\d{7,14}$", message = "Phone must use international format, such as +12025550123")
     private String recipientPhone;
 }
