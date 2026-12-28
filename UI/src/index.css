@@ -87,3 +87,68 @@ textarea:focus-visible {
 .pb-safe {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
+
+/* Smooth centered Ken Burns zoom-in for the Welcome background */
+@keyframes kenburns-zoom-in {
+  0% {
+    transform: scale(1);
+    transform-origin: center center;
+  }
+  100% {
+    transform: scale(1.12);
+    transform-origin: center center;
+  }
+}
+
+@keyframes kenburns-pan-right {
+  0% {
+    transform: scale(1.08) translate3d(-2%, 0%, 0);
+  }
+  100% {
+    transform: scale(1.01) translate3d(1.5%, -0.8%, 0);
+  }
+}
+
+.story-motion-a {
+  animation: kenburns-zoom-in 7.5s ease-in-out forwards;
+}
+
+.story-motion-b {
+  animation: kenburns-pan-right 7.5s ease-in-out forwards;
+}
+
+@keyframes story-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.story-progress-bar {
+  animation: story-progress 6s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-motion-a,
+  .story-motion-b,
+  .voice-bar {
+    animation: none;
+  }
+}
+
+/* Gentle live audio waveform bars for the elderly-first report narrator */
+@keyframes voice-wave {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-bar {
+  animation: voice-wave 0.9s ease-in-out infinite;
+  transform-origin: center;
+}

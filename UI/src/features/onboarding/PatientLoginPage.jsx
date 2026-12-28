@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { Building2, KeyRound, UserPlus } from 'lucide-react';
-import Header from '../../components/Header.jsx';
-import Card from '../../components/Card.jsx';
-import Button from '../../components/Button.jsx';
+import { ArrowLeft, Building2, Globe, KeyRound, UserPlus } from 'lucide-react';
+import Logo from '../../components/Logo.jsx';
 import Modal from '../../components/Modal.jsx';
-import Badge from '../../components/Badge.jsx';
+import Button from '../../components/Button.jsx';
+import { LANGUAGES } from '../../data/translations.js';
 import { makeId } from '../../utils/helpers.js';
 
-// Cheat: Handles login for hospital-created patient accounts plus an optional initial hospital setup demo modal.
+// Cheat: Renders a full-height split-screen Patient Login page with warm photography on the left and clean hospital-account sign-in on the right.
 export default function PatientLoginPage({
   lang,
   onLangChange,
@@ -30,7 +29,7 @@ export default function PatientLoginPage({
   const [newDoctor, setNewDoctor] = useState('');
   const [newHospital, setNewHospital] = useState('Sunrise Care Hospital');
 
-  // Cheat: Validates the patient Login ID and PIN and opens the Patient Dashboard.
+  // Cheat: Validates Patient Login ID and PIN and opens the Patient Dashboard.
   function handleLogin(e) {
     e.preventDefault();
     const match = hospitalPatients.find(
@@ -44,7 +43,7 @@ export default function PatientLoginPage({
     onLoginSuccess(match.id);
   }
 
-  // Cheat: Simulates the hospital desk creating a new patient profile and login ID.
+  // Cheat: Simulates the hospital desk creating the initial patient profile and login credentials.
   function handleHospitalSetup(e) {
     e.preventDefault();
     if (!newName.trim() || !newAge.trim()) return;
@@ -89,37 +88,84 @@ export default function PatientLoginPage({
   }
 
   return (
-    <div className="min-h-screen app-aura flex flex-col">
-      <Header
-        title="Patient Login"
-        subtitle="For hospital-created profiles"
-        lang={lang}
-        onLangChange={onLangChange}
-        onBack={onBack}
-      />
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden grid grid-cols-1 lg:grid-cols-2 bg-[#FAF8F5]">
+      {/* Left photo panel matching the calm editorial split reference */}
+      <div className="relative min-h-[260px] lg:min-h-full overflow-hidden flex flex-col justify-between p-6 sm:p-10 text-white bg-[#2E1848]">
+        <img
+          src="/avatar-ramesh.jpg"
+          alt="Smiling senior patient at home"
+          className="absolute inset-0 w-full h-full object-cover object-[center_20%]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#2A1442]/60 via-[#321950]/45 to-[#1B0B2E]/92" />
 
-      <main className="flex-1 max-w-md w-full mx-auto px-4 py-10">
-        <Card>
-          <div className="flex items-center gap-3.5 mb-5">
-            <img
-              src="/avatar-ramesh.jpg"
-              alt="Patient avatar"
-              className="w-14 h-14 rounded-full object-cover ring-4 ring-[#F1E9F9]"
-            />
-            <div>
-              <h2 className="text-xl font-extrabold text-[#1F1630]">Welcome Back</h2>
-              <p className="text-sm text-[#6B5F7A]">Sign in with your Patient ID</p>
-            </div>
+        {/* Top back + EasyCare mark */}
+        <div className="relative z-10 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-white text-sm font-semibold transition cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <Logo size={32} />
+            <span className="font-extrabold tracking-wide text-sm">EASYCARE</span>
+          </div>
+        </div>
+
+        {/* Bottom editorial message */}
+        <div className="relative z-10 max-w-md mt-12 lg:mt-0">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs font-semibold mb-3">
+            <Building2 className="w-3.5 h-3.5" />
+            Hospital-Created Patient Access
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-extrabold leading-tight tracking-tight">
+            Your health, made easy to understand
+          </h2>
+          <p className="mt-2.5 text-sm sm:text-base text-purple-100/90 leading-relaxed">
+            Sign in with your Patient ID to check daily medicines, listen to simple report summaries, and reach family instantly.
+          </p>
+        </div>
+      </div>
+
+      {/* Right clean ivory form panel */}
+      <div className="flex flex-col justify-between p-6 sm:p-10 lg:px-16 lg:py-8 overflow-y-auto">
+        <div className="flex justify-end">
+          <div className="inline-flex items-center gap-1.5 bg-white border border-[#E2DBD2] rounded-xl px-3 py-1.5">
+            <Globe className="w-3.5 h-3.5 text-[#5B2A86]" />
+            <select
+              value={lang}
+              onChange={(e) => onLangChange(e.target.value)}
+              aria-label="Select Language"
+              className="bg-transparent text-xs font-bold text-[#2A2136] focus:outline-none cursor-pointer"
+            >
+              {LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="w-full max-w-md mx-auto my-6 lg:my-auto">
+          <h1 className="text-3xl font-extrabold text-[#1C1628] tracking-tight">
+            Sign in to your account
+          </h1>
+          <p className="text-sm text-[#6B6375] mt-1.5">
+            Use the Patient ID created during your hospital initial setup.
+          </p>
+
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F2EBF9] text-[#5B2A86] text-xs font-bold mt-4">
+            <KeyRound className="w-3.5 h-3.5" />
+            Demo: EASY-1042 • PIN: 1234
           </div>
 
-          <Badge tone="brand" className="mb-4">
-            <Building2 className="w-3.5 h-3.5" />
-            Demo: EASY-1042 / PIN 1234
-          </Badge>
-
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
-              <label className="block text-sm font-semibold text-[#3C2F4B] mb-1.5">
+              <label className="block text-sm font-semibold text-[#2E263B] mb-1.5">
                 Patient Login ID
               </label>
               <input
@@ -127,20 +173,20 @@ export default function PatientLoginPage({
                 value={loginId}
                 onChange={(e) => setLoginId(e.target.value)}
                 placeholder="EASY-1042"
-                className="w-full px-4 py-3.5 rounded-2xl border border-[#DFD2EC] bg-[#FCF9FE] text-base font-medium focus:border-[#5B2A86]"
+                className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white text-base text-[#1C1628] focus:border-[#5B2A86]"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-[#3C2F4B] mb-1.5">
+              <label className="block text-sm font-semibold text-[#2E263B] mb-1.5">
                 4-Digit PIN
               </label>
               <input
                 type="password"
                 value={pin}
                 onChange={(e) => setPin(e.target.value)}
-                placeholder="1234"
-                className="w-full px-4 py-3.5 rounded-2xl border border-[#DFD2EC] bg-[#FCF9FE] text-base font-medium focus:border-[#5B2A86]"
+                placeholder="••••"
+                className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white text-base text-[#1C1628] focus:border-[#5B2A86]"
               />
             </div>
 
@@ -150,29 +196,35 @@ export default function PatientLoginPage({
               </p>
             )}
 
-            <Button type="submit" size="lg" className="w-full">
-              <KeyRound className="w-5 h-5" />
-              Login to Patient Dashboard
-            </Button>
+            <button
+              type="submit"
+              className="w-full py-3.5 px-5 rounded-xl bg-[#5B2A86] hover:bg-[#461E6A] text-white font-bold text-base shadow-sm transition active:scale-[0.99] cursor-pointer"
+            >
+              Sign in to Patient Dashboard
+            </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-[#EFE8F6]">
-            <p className="text-xs text-[#786C88] mb-3">
-              Hospital only handles initial setup — not ongoing uploads or reminders.
+          <div className="mt-6 pt-5 border-t border-[#E8E2DA] flex flex-col gap-2.5">
+            <p className="text-xs text-[#6E6776]">
+              Hospital only performs initial setup — not ongoing uploads or reminders.
             </p>
-            <Button
-              variant="pillOutline"
-              size="sm"
-              className="w-full"
+            <button
+              type="button"
               onClick={() => setShowSetup(true)}
+              className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#D8CFE4] bg-white hover:bg-[#F7F3FB] text-[#5B2A86] text-sm font-bold transition cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               Demo: Hospital Initial Patient Setup
-            </Button>
+            </button>
           </div>
-        </Card>
-      </main>
+        </div>
 
+        <p className="text-xs text-[#8A8294] text-center lg:text-left">
+          Synthetic demo data only • Not a medical diagnosis tool
+        </p>
+      </div>
+
+      {/* Optional hospital initial setup modal (no separate hospital dashboard) */}
       <Modal
         isOpen={showSetup}
         onClose={() => setShowSetup(false)}
@@ -187,7 +239,7 @@ export default function PatientLoginPage({
             placeholder="Patient Full Name"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-[#DFD2EC]"
+            className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white"
           />
           <div className="grid grid-cols-2 gap-3">
             <input
@@ -196,12 +248,12 @@ export default function PatientLoginPage({
               placeholder="Age"
               value={newAge}
               onChange={(e) => setNewAge(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-[#DFD2EC]"
+              className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white"
             />
             <select
               value={newBlood}
               onChange={(e) => setNewBlood(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-[#DFD2EC]"
+              className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white"
             >
               {['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'].map((b) => (
                 <option key={b}>{b}</option>
@@ -212,25 +264,25 @@ export default function PatientLoginPage({
             placeholder="Initial Medical History"
             value={newHistory}
             onChange={(e) => setNewHistory(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-[#DFD2EC]"
+            className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white"
           />
           <input
             placeholder="Known Allergies"
             value={newAllergies}
             onChange={(e) => setNewAllergies(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-[#DFD2EC]"
+            className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white"
           />
           <input
             placeholder="Assigned Doctor Name"
             value={newDoctor}
             onChange={(e) => setNewDoctor(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-[#DFD2EC]"
+            className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white"
           />
           <input
             placeholder="Hospital Name"
             value={newHospital}
             onChange={(e) => setNewHospital(e.target.value)}
-            className="w-full px-4 py-3 rounded-xl border border-[#DFD2EC]"
+            className="w-full px-4 py-3 rounded-xl border border-[#DCD5CC] bg-white"
           />
           <Button type="submit" size="lg" className="w-full mt-2">
             Create Profile & Open Patient Dashboard

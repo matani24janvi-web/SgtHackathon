@@ -1,14 +1,26 @@
-// Cheat: Speaks any text aloud in English, Hindi, or Marathi using browser SpeechSynthesis.
-export function speakText(text, lang = 'en') {
+// Cheat: Speaks any text aloud in English, Hindi, or Marathi with selectable speed and completion callback.
+export function speakText(text, lang = 'en', options = {}) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return false;
   }
-  window.speechSynthesis.cancel();
+  const { rate = 0.88, onEnd, onError, cancelPrevious = true } = options;
+  if (cancelPrevious) window.speechSynthesis.cancel();
+
   const utterance = new SpeechSynthesisUtterance(text);
   const langMap = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' };
-  utterance.lang = langMap[lang] || 'en-IN';
-  utterance.rate = 0.88;
+  const targetLang = langMap[lang] || 'en-IN';
+  utterance.lang = targetLang;
+
+  // Pick the closest installed voice (falls back cleanly if mr-IN isn't installed)
+  const voices = window.speechSynthesis.getVoices?.() || [];
+  const exact = voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase());
+  const prefix = voices.find((v) => v.lang.toLowerCase().startsWith(lang));
+  if (exact || prefix) utterance.voice = exact || prefix;
+
+  utterance.rate = rate;
   utterance.pitch = 1;
+  if (onEnd) utterance.onend = onEnd;
+  if (onError) utterance.onerror = onError;
   window.speechSynthesis.speak(utterance);
   return true;
 }

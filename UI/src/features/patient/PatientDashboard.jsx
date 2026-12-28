@@ -29,6 +29,7 @@ import ReportSummaryCard from '../shared/ReportSummaryCard.jsx';
 import HealthReportModal from '../shared/HealthReportModal.jsx';
 import FamilyVoiceReminder from '../shared/FamilyVoiceReminder.jsx';
 import PatientProfileView from './PatientProfileView.jsx';
+import MobilePatientShell from './MobilePatientShell.jsx';
 import { calculateAdherence, speakText, stopSpeaking } from '../../utils/helpers.js';
 import { LANGUAGES, getText } from '../../data/translations.js';
 
@@ -94,7 +95,27 @@ export default function PatientDashboard({
   }
 
   return (
-    <div className="min-h-screen app-aura pb-40 md:pb-28">
+    <>
+      {/* APPROVED PATIENT DASHBOARD (matches mockup on mobile and centered on desktop) */}
+      <MobilePatientShell
+        patient={patient}
+        lang={lang}
+        onLangChange={onLangChange}
+        onSwitchRole={onSwitchRole}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        adherence={adherence}
+        nextDose={nextDose}
+        speaking={speaking}
+        onSpeakSchedule={handleSpeakSchedule}
+        onOpenUpload={() => setShowUpload(true)}
+        onOpenReport={() => setShowReport(true)}
+        onOpenSOS={() => setShowSOS(true)}
+        onDoseAction={onDoseAction}
+      />
+
+      {/* Keep legacy desktop shell hidden so nothing is lost if needed */}
+      <div className="hidden">
       {/* Floating pill header matching EasyCare plum-and-cream theme */}
       <header className="sticky top-0 z-30 px-4 pt-3 pb-2 pointer-events-none">
         <div className="pointer-events-auto max-w-3xl mx-auto bg-white/85 backdrop-blur-lg border border-[#EAE0F3] shadow-[0_10px_28px_-14px_rgba(68,26,110,0.22)] rounded-full px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2">
@@ -388,6 +409,7 @@ export default function PatientDashboard({
       />
 
       <BottomNav items={navItems} activeTab={activeTab} onChange={setActiveTab} />
+      </div>
 
       <DocumentUploadModal
         isOpen={showUpload}
@@ -437,6 +459,6 @@ export default function PatientDashboard({
           ))}
         </div>
       </Modal>
-    </div>
+    </>
   );
 }
