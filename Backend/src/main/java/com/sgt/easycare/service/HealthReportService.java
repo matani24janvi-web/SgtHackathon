@@ -1,0 +1,30 @@
+package com.sgt.easycare.service;
+
+import com.sgt.easycare.dto.ReportShareRequestDTO;
+import com.sgt.easycare.repository.HealthReportRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.Map;
+
+@Service
+public class HealthReportService {
+    @Autowired
+    HealthReportRepository healthReportRepository;
+
+    // Cheat: Asks the repository for confirmed report data and assembles a health report response.
+    public Map<String, Object> generate(int patientId) { return healthReportRepository.generate(patientId); }
+
+    // Cheat: Validates a short share lifetime and asks the repository to create a secure report share record.
+    public Map<String, Object> createShare(int patientId, int reportId, ReportShareRequestDTO request) {
+        if (request.getExpiresInMinutes() != null && (request.getExpiresInMinutes() < 5 || request.getExpiresInMinutes() > 1440)) {
+            throw new IllegalArgumentException("Share expiry must be between 5 minutes and 24 hours");
+        }
+        return healthReportRepository.createShare(patientId, reportId, request);
+    }
+
+    // Cheat: Forwards the report delivery request to the repository after the delivery integration is selected.
+    public Map<String, Object> sendToDoctor(int patientId, int reportId) {
+        throw new com.sgt.easycare.exception.IntegrationNotConfiguredException("Doctor report delivery");
+    }
+}

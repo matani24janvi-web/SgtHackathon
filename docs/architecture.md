@@ -19,7 +19,7 @@ React UI (UI/)
         |
         | agreed HTTP/JSON contract (draft in frontend-backend-contract.md)
         v
-Spring Boot API (Backend/; not scaffolded yet)
+Spring Boot API (Backend/; feature-layer contracts created, SQL pending final schema)
   controllers -> services -> repositories
         |
         v

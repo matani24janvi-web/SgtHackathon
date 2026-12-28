@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: easycare-backend
+
+  datasource:
+    # Temporary local defaults. Update the database name and credentials after the schema is agreed.
+    url: ${DB_URL:jdbc:mysql://localhost:3306/easycare}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      # Lets the API start before the local MySQL schema is ready; DB requests still need a live database.
+      initialization-fail-timeout: -1
+
+server:
+  port: ${SERVER_PORT:8081}

@@ -5,7 +5,7 @@ This repository is organized into three work areas so the UI, backend, and datab
 | Folder | Purpose |
 | --- | --- |
 | [`UI/`](UI/README.md) | Existing React/Vite prototype. Its current screens and styling are preserved. |
-| [`Backend/`](Backend/README.md) | Reserved for the Spring Boot backend. No backend structure has been created yet. |
+| [`Backend/`](Backend/README.md) | Spring Boot controller, DTO, model, service, repository, and exception files for the feature groups; SQL is pending the final schema. |
 | [`Database/`](Database/README.md) | Reserved for the schema work, with the initial ERD and workflow references. |
 | [`docs/`](docs/architecture.md) | Shared architecture, draft API contract, and schema notes. |
 
