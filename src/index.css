@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --color-plum: #5B2A86;
+  --color-plum-dark: #3B1760;
+  --color-plum-mid: #6E399D;
+  --color-plum-soft: #F1E9F9;
+  --color-cream: #FBF8F6;
+  --color-insight-bg: #FFF6E8;
+  --color-insight-border: #EFD2A6;
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+}
+
+/* Soft lavender + warm peach ambient canvas matching the reference UI */
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #FBF8F6;
+  color: #1F1630;
+  margin: 0;
+  min-height: 100vh;
+}
+
+.app-aura {
+  background:
+    radial-gradient(90% 420px at 88% -40px, rgba(226, 206, 248, 0.9) 0%, rgba(251, 248, 246, 0) 70%),
+    radial-gradient(70% 360px at 8% 0px, rgba(252, 224, 204, 0.65) 0%, rgba(251, 248, 246, 0) 68%),
+    radial-gradient(60% 340px at 50% 45%, rgba(238, 228, 250, 0.45) 0%, rgba(251, 248, 246, 0) 75%),
+    #FBF8F6;
+}
+
+/* Deep plum hero card with delicate concentric rings */
+.hero-plum {
+  background:
+    radial-gradient(circle at 86% 24%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 42%),
+    radial-gradient(circle at 22% 85%, rgba(164, 114, 214, 0.35) 0%, rgba(91, 42, 134, 0) 55%),
+    linear-gradient(135deg, #6C389C 0%, #4E2278 52%, #39155B 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-plum::before {
+  content: "";
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  top: -120px;
+  right: -70px;
+  pointer-events: none;
+}
+
+.hero-plum::after {
+  content: "";
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  bottom: -90px;
+  left: -50px;
+  pointer-events: none;
+}
+
+/* Warm amber AI insight card surface */
+.insight-card {
+  background: linear-gradient(180deg, #FFFBF3 0%, #FFF2DC 100%);
+  border: 1px solid #F0D5AA;
+  box-shadow: 0 10px 26px -14px rgba(154, 93, 24, 0.22);
+}
+
+/* Soft focus rings for accessibility */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #7B45B0;
+  outline-offset: 2px;
+}
+
+/* Safe area padding for mobile PWAs */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}

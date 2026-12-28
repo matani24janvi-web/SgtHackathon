@@ -1,0 +1,24 @@
+{
+  "name": "EasyCare — Medical Report Companion",
+  "short_name": "EasyCare",
+  "description": "Elderly-first medical report explanations and medicine reminders.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#2E328A",
+  "theme_color": "#2E328A",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
