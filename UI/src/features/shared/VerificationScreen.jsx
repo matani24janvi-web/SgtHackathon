@@ -5,6 +5,34 @@ import Button from '../../components/Button.jsx';
 import { getConfidenceBadge } from '../../utils/helpers.js';
 import { getText } from '../../data/translations.js';
 
+function normalizeReminderTime(raw, slot = 'Morning') {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const match = s.match(/^(\d{1,2})(?:[:.](\d{1,2}))?\s*(AM|PM)?$/i);
+  if (!match) return null;
+  let hour = parseInt(match[1], 10);
+  const mins = match[2] !== undefined ? parseInt(match[2], 10) : 0;
+  if (mins < 0 || mins > 59) return null;
+  let period = match[3] ? match[3].toUpperCase() : null;
+  if (hour === 0) {
+    hour = 12;
+    period = period || 'AM';
+  } else if (hour >= 13 && hour <= 23) {
+    hour -= 12;
+    period = 'PM';
+  } else if (hour < 1 || hour > 12) {
+    return null;
+  }
+  if (!period) {
+    if (slot === 'Afternoon' || slot === 'Evening' || slot === 'Night' || hour === 12) {
+      period = 'PM';
+    } else {
+      period = 'AM';
+    }
+  }
+  return `${String(hour).padStart(2, '0')}:${String(mins).padStart(2, '0')} ${period}`;
+}
+
 // Cheat: Displays extracted lab or medicine fields so the user verifies and fixes blurry values before saving.
 export default function VerificationScreen({ extraction, lang, onCancel, onConfirm }) {
   const t = getText(lang);
@@ -18,7 +46,7 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
   const hasBlankMed = medicines.some(
     (m) => !String(m.name).trim() || !String(m.dosage).trim() || !String(m.time || '').trim()
   );
-  const invalidTime = medicines.some(m => !/^(?:0?[1-9]|1[0-2]):[0-5]\d\s*(?:AM|PM)$/i.test(String(m.time || '').trim()));
+  const invalidTime = medicines.some(m => !normalizeReminderTime(m.time, m.slot));
   const cannotSave = (!labs.length && !medicines.length) || hasBlankLab || hasBlankMed || invalidTime;
 
   // Cheat: Add another blank field for the user to transcribe from the original document.
@@ -47,7 +75,11 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
       docName: extraction.docName,
       docType: extraction.docType,
       labs,
-      medicines,
+      medicines: medicines.map(m => ({
+        ...m,
+        slot: m.slot || 'Morning',
+        time: normalizeReminderTime(m.time, m.slot || 'Morning') || m.time,
+      })),
     });
   }
 
@@ -179,9 +211,17 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
                     </p>
                   )}
 
-                  <label className="block text-xs font-semibold">Reminder time
-                    <input placeholder="08:00 AM" value={med.time || ''} onChange={e => updateMed(med.id, 'time', e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border bg-white" />
+                  <label className="block text-xs font-semibold">Reminder time (e.g. 8 or 12)
+                    <input
+                      placeholder="8 or 08:00 AM"
+                      value={med.time || ''}
+                      onChange={e => updateMed(med.id, 'time', e.target.value)}
+                      onBlur={e => {
+                        const formatted = normalizeReminderTime(e.target.value, med.slot);
+                        if (formatted) updateMed(med.id, 'time', formatted);
+                      }}
+                      className="w-full px-3 py-2 rounded-xl border bg-white"
+                    />
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     <div>
@@ -212,7 +252,7 @@ export default function VerificationScreen({ extraction, lang, onCancel, onConfi
                         Time Slot *
                       </label>
                       <select
-                        value={med.slot}
+                        value={med.slot || 'Morning'}
                         onChange={(e) => updateMed(med.id, 'slot', e.target.value)}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold"
                       >

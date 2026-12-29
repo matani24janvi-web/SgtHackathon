@@ -34,13 +34,47 @@ export default function DocumentUploadModal({ isOpen, onClose, onExtractReady })
     setSelectedFileName(file.name);
   }
 
-  // Cheat: Starts extraction for an uploaded file, flagging uncertain fields for manual verification.
-  function handleUploadSubmit() {
-    const lab = { id: 'manual-lab', name: '', value: '', unit: '', refRange: '', confidence: 0, issue: 'Enter the exact values from the original document.' };
-    const med = { id: 'manual-med', name: '', dosage: '', time: '', slot: 'Morning', instruction: '', confidence: 0, issue: 'Enter the confirmed name, dose and time.' };
-    runExtraction({ docName: selectedFileName, docType, file: selectedFile, isBlurry: true,
-      note: 'OCR is not configured. Enter the document values for human review.',
-      labs: docType === 'Prescription' ? [] : [lab], medicines: docType === 'Prescription' ? [med] : [] });
+  // Runs Gemini Vision OCR on the uploaded PDF/image and falls back to manual review if OCR fails.
+  async function handleUploadSubmit() {
+    if (!selectedFile) return;
+    setScanning(true);
+    try {
+      const form = new FormData();
+      form.append('file', selectedFile);
+      form.append('docType', docType);
+      const res = await fetch('/api/documents/ocr-scan', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'OCR scan failed');
+      const labFallback = [{ id: 'manual-lab', name: '', value: '', unit: '', refRange: '', confidence: 0, issue: 'No lab values detected; enter manually.' }];
+      const medFallback = [{ id: 'manual-med', name: '', dosage: '', time: '08:00 AM', slot: 'Morning', instruction: '', confidence: 0, issue: 'No medicines detected; enter manually.' }];
+      setScanning(false);
+      onExtractReady({
+        docName: data.docName || selectedFileName,
+        docType,
+        file: selectedFile,
+        isBlurry: Boolean(data.isBlurry),
+        note: data.note || 'Extracted via Gemini OCR. Please review and confirm all values.',
+        labs: docType === 'Prescription' ? (data.labs || []) : (data.labs?.length ? data.labs : labFallback),
+        medicines: docType === 'Prescription' ? (data.medicines?.length ? data.medicines : medFallback) : (data.medicines || []),
+      });
+      setSelectedFileName('');
+      setSelectedFile(null);
+    } catch (err) {
+      setScanning(false);
+      const lab = { id: 'manual-lab', name: '', value: '', unit: '', refRange: '', confidence: 0, issue: 'Enter the exact values from the original document.' };
+      const med = { id: 'manual-med', name: '', dosage: '', time: '', slot: 'Morning', instruction: '', confidence: 0, issue: 'Enter the confirmed name, dose and time.' };
+      onExtractReady({
+        docName: selectedFileName,
+        docType,
+        file: selectedFile,
+        isBlurry: true,
+        note: err.message || 'OCR could not read this file. Enter values manually for review.',
+        labs: docType === 'Prescription' ? [] : [lab],
+        medicines: docType === 'Prescription' ? [med] : [],
+      });
+      setSelectedFileName('');
+      setSelectedFile(null);
+    }
   }
 
   return (

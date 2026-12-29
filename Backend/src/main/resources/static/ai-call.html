@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EasyCare AI Voice Call</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; min-height: 100vh; background: linear-gradient(160deg, #2e1a47 0%, #5b2a86 60%, #3d1c5c 100%); color: #fff; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .card { width: 100%; max-width: 440px; background: rgba(255,255,255,0.1); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.2); border-radius: 28px; padding: 24px; box-shadow: 0 24px 48px rgba(0,0,0,0.35); }
+    .badge { display: inline-block; background: rgba(255,255,255,0.18); padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    h1 { margin: 12px 0 4px; font-size: 24px; }
+    .sub { margin: 0 0 18px; font-size: 14px; color: #e9d8fd; }
+    input, textarea { width: 100%; border-radius: 14px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.12); color: #fff; padding: 10px 14px; font-size: 14px; margin-bottom: 10px; }
+    input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.65); }
+    .btn { width: 100%; border: 0; border-radius: 999px; padding: 14px 20px; font-size: 15px; font-weight: 700; cursor: pointer; transition: transform .1s; }
+    .btn:active { transform: scale(0.98); }
+    .btn-green { background: #10b981; color: #fff; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .btn-mic { background: #fff; color: #5b2a86; margin-bottom: 10px; }
+    .chat { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
+    .msg { padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.4; }
+    .ai { background: rgba(255,255,255,0.16); align-self: flex-start; }
+    .patient { background: #10b981; color: #fff; align-self: flex-end; }
+    .out { background: rgba(255,255,255,0.95); color: #1e1b2e; border-radius: 20px; padding: 16px; margin-top: 14px; font-size: 14px; }
+    .out h3 { margin: 0 0 8px; color: #065f46; }
+    .status { font-size: 13px; color: #a7f3d0; margin: 6px 0; min-height: 18px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">EasyCare Live AI Call · Free</span>
+    <h1>Patient Check-In Call</h1>
+    <p class="sub">Reads your report &amp; medicine reminders, listens to your reply, and creates a summary.</p>
+
+    <div id="setup">
+      <input id="name" value="Rajesh" placeholder="Patient Name" />
+      <input id="report" value="HbA1c: 6.8 %, Fasting Glucose: 118 mg/dL" placeholder="Report Summary" />
+      <input id="reminders" value="Metformin 500mg at 8:00 AM, Amlodipine 5mg at 9:00 PM" placeholder="Medicine Reminders (comma-separated)" />
+      <button class="btn btn-green" onclick="startCall()">Answer / Start AI Call</button>
+    </div>
+
+    <div id="active" class="hidden">
+      <div class="status" id="statusText">Connecting...</div>
+      <div class="chat" id="chat"></div>
+      <button class="btn btn-mic" id="micBtn" onclick="listenOnce()">Tap to Speak</button>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input id="textReply" placeholder="Or type patient reply..." style="margin:0; flex:1;" />
+        <button class="btn btn-green" style="width:auto; padding:10px 18px;" onclick="sendTyped()">Send</button>
+      </div>
+      <button class="btn btn-red" onclick="endCall()">End Call &amp; Get Output</button>
+    </div>
+
+    <div id="output" class="out hidden"></div>
+  </div>
+
+  <script>
+    let sessionId = null;
+    let ended = false;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    function speak(text, cb) {
+      if (!window.speechSynthesis) { if (cb) cb(); return; }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-IN';
+      u.onstart = () => setStatus('AI is speaking...');
+      u.onend = () => { setStatus('Your turn to speak'); if (cb) cb(); };
+      u.onerror = () => { if (cb) cb(); };
+      window.speechSynthesis.speak(u);
+    }
+
+    function setStatus(s) { document.getElementById('statusText').textContent = s; }
+
+    function renderChat(turns) {
+      const box = document.getElementById('chat');
+      box.innerHTML = '';
+      (turns || []).forEach(t => {
+        const d = document.createElement('div');
+        d.className = 'msg ' + (t.speaker === 'assistant' ? 'ai' : 'patient');
+        d.textContent = t.text;
+        box.appendChild(d);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function startCall() {
+      ended = false;
+      document.getElementById('setup').classList.add('hidden');
+      document.getElementById('active').classList.remove('hidden');
+      document.getElementById('output').classList.add('hidden');
+      const rems = document.getElementById('reminders').value.split(',').map(s => s.trim()).filter(Boolean);
+      const res = await fetch('/api/ai-voice/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          patientName: document.getElementById('name').value,
+          reportSummary: document.getElementById('report').value,
+          reminders: rems
+        })
+      }).then(r => r.json());
+      sessionId = res.sessionId;
+      renderChat(res.transcript);
+      speak(res.openingText, () => { if (SR && !ended) listenOnce(); });
+    }
+
+    function listenOnce() {
+      if (!SR || ended) { setStatus('Mic not supported in this browser; type below.'); return; }
+      const rec = new SR();
+      rec.lang = 'en-IN';
+      rec.onstart = () => setStatus('Listening to your microphone...');
+      rec.onresult = (e) => {
+        const txt = e.results[0][0].transcript;
+        sendSpeech(txt);
+      };
+      rec.onerror = () => setStatus('Tap to Speak or type below.');
+      rec.start();
+    }
+
+    function sendTyped() {
+      const el = document.getElementById('textReply');
+      if (!el.value.trim()) return;
+      const v = el.value.trim();
+      el.value = '';
+      sendSpeech(v);
+    }
+
+    async function sendSpeech(txt) {
+      setStatus('Thinking...');
+      const res = await fetch(`/api/ai-voice/sessions/${sessionId}/turn`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ speech: txt })
+      }).then(r => r.json());
+      renderChat(res.transcript);
+      if (res.ended) {
+        ended = true;
+        speak(res.reply);
+        showOutput(res.output);
+      } else {
+        speak(res.reply, () => { if (SR && !ended) listenOnce(); });
+      }
+    }
+
+    async function endCall() {
+      ended = true;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      const res = await fetch(`/api/ai-voice/sessions/${sessionId}/end`, { method: 'POST', body: '{}' }).then(r => r.json());
+      showOutput(res.output);
+    }
+
+    function showOutput(out) {
+      document.getElementById('active').classList.add('hidden');
+      const box = document.getElementById('output');
+      box.classList.remove('hidden');
+      box.innerHTML = `<h3>Call Output</h3>
+        <p><strong>Reminder Status:</strong> ${out?.reminderStatus || 'DISCUSSED'}</p>
+        <p><strong>Summary:</strong> ${out?.summary || ''}</p>
+        <p><strong>Patient Notes:</strong></p><ul>${(out?.patientNotes || []).map(n => `<li>${n}</li>`).join('')}</ul>
+        <p><strong>Follow-up:</strong></p><ul>${(out?.followUpActions || []).map(a => `<li>${a}</li>`).join('')}</ul>
+        <button class="btn btn-green" onclick="location.reload()">New Call</button>`;
+    }
+  </script>
+</body>
+</html>

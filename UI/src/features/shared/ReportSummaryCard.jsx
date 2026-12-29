@@ -42,6 +42,8 @@ function splitIntoLines(text) {
 export default function ReportSummaryCard({ summary, patient, lang, autoStart = false }) {
   const t = getText(lang);
   const [voiceLang, setVoiceLang] = useState(summary.plainText[lang] ? lang : 'en');
+  const [translatedMap, setTranslatedMap] = useState(() => ({ ...summary.plainText }));
+  const [translating, setTranslating] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeLine, setActiveLine] = useState(-1);
   const [speed, setSpeed] = useState(0.85);
@@ -49,11 +51,17 @@ export default function ReportSummaryCard({ summary, patient, lang, autoStart = 
   const cancelledRef = useRef(false);
 
   useEffect(() => {
-    setVoiceLang(summary.plainText[lang] ? lang : Object.keys(summary.plainText)[0] || 'en');
-  }, [lang, summary.plainText]);
+    setTranslatedMap({ ...summary.plainText });
+  }, [summary.plainText]);
+
+  useEffect(() => {
+    if (translatedMap[lang]) {
+      setVoiceLang(lang);
+    }
+  }, [lang, translatedMap]);
 
   const patientFirst = patient?.name?.split(' ')[0] || '';
-  const displayText = summary.plainText[voiceLang] || summary.plainText.en || Object.values(summary.plainText)[0] || '';
+  const displayText = translatedMap[voiceLang] || translatedMap.en || Object.values(translatedMap)[0] || '';
 
   const spokenLines = useMemo(() => {
     const bodyLines = splitIntoLines(displayText);
@@ -148,9 +156,30 @@ export default function ReportSummaryCard({ summary, patient, lang, autoStart = 
     playFromLine(activeLine >= 0 && activeLine < spokenLines.length ? activeLine : 0);
   }
 
-  // Cheat: Switches the audio language and replays immediately if audio is active.
-  function handleVoiceLang(code) {
+  // Cheat: Switches the audio language, translates on demand if needed, and replays immediately.
+  async function handleVoiceLang(code) {
     setVoiceLang(code);
+    if (!translatedMap[code]) {
+      const source = translatedMap.en || Object.values(translatedMap)[0] || '';
+      if (source) {
+        setTranslating(true);
+        try {
+          const res = await fetch('/api/summaries/translate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: source, lang: code }),
+          });
+          const data = await res.json();
+          if (data?.translatedText) {
+            setTranslatedMap((prev) => ({ ...prev, [code]: data.translatedText }));
+          }
+        } catch {
+          // Keep fallback text if translation fails.
+        } finally {
+          setTranslating(false);
+        }
+      }
+    }
     if (isPlaying) playFromLine(0, code, speed);
   }
 
@@ -188,8 +217,8 @@ export default function ReportSummaryCard({ summary, patient, lang, autoStart = 
               <button
                 key={l.code}
                 type="button"
-                disabled={!summary.plainText[l.code]}
-                title={summary.plainText[l.code] ? l.native : 'Summary unavailable in this language'}
+                disabled={translating}
+                title={l.native}
                 onClick={() => handleVoiceLang(l.code)}
                 className={`px-2 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
                   voiceLang === l.code

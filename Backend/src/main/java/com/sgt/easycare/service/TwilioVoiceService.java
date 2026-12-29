@@ -51,6 +51,21 @@ public class TwilioVoiceService {
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
+    public String getPublicBaseUrl() {
+        if (isBlank(publicBaseUrl) || !publicBaseUrl.startsWith("https://")) {
+            throw new IntegrationNotConfiguredException("TWILIO_PUBLIC_BASE_URL (public HTTPS backend URL)");
+        }
+        return publicBaseUrl.replaceAll("/+$", "");
+    }
+
+    public Map<String, Object> startAssistantCall(String phone, String twiml) {
+        return createCall(phone, twiml, null);
+    }
+
+    public Map<String, Object> startAssistantCallAtUrl(String phone, String url) {
+        return createCall(phone, null, url);
+    }
+
     // Cheat: Creates one outbound Twilio call per participant, and TwiML joins all answered calls to one conference.
     public Map<String, Object> startConference(List<String> participantContacts) {
         if (isBlank(accountSid) || isBlank(authToken) || !hasVoiceSender()) {
@@ -154,7 +169,7 @@ public class TwilioVoiceService {
     private boolean hasVoiceSender() {
         String sender = isBlank(voiceFromNumber) ? fromNumber : voiceFromNumber;
         return !isBlank(sender) && !sender.startsWith("whatsapp:")
-                && !("whatsapp:" + sender).equals(whatsappFrom);
+                && (!isBlank(voiceFromNumber) || !("whatsapp:" + sender).equals(whatsappFrom));
     }
 
     // Cheat: Encodes each call field so phone numbers and TwiML can be sent in the form body.

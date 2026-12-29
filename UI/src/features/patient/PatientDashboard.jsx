@@ -61,8 +61,14 @@ export default function PatientDashboard({
   async function requestFamilyCall(phone = '') {
     setFamilyCall({ loading: true });
     try {
-      await post(api.patient(patient.id) + '/family-call', phone ? { familyPhone: phone.trim() } : {});
-      setFamilyCall({ message: 'Twilio accepted the call request. Check call logs for connection status.' });
+      const res = await post(api.patient(patient.id) + '/family-call', phone ? { familyPhone: phone.trim() } : {});
+      if (res?.provider === 'BOLNA_AI') {
+        setFamilyCall({
+          message: `Bolna AI call queued to ${res.phone || 'your number'}! (Execution ID: ${res.executionId || 'queued'})`,
+        });
+      } else {
+        setFamilyCall({ message: 'Call accepted. Check call logs for connection status.' });
+      }
     } catch (error) {
       setFamilyCall({ error: error.message || 'Could not request the call.' });
     }
@@ -138,21 +144,20 @@ export default function PatientDashboard({
       {showNotifications && <NotificationSettings patientId={patient.id} onClose={() => setShowNotifications(false)} />}
       <Modal isOpen={Boolean(familyCall)} onClose={() => { setFamilyCall(null); setFamilyPhone(''); }} title="Family emergency call">
         <div className="space-y-3">
-          <p className="text-sm">Twilio connects the patient and family member by calling both numbers.</p>
-          {familyCall?.loading && <p role="status">Requesting call…</p>}
-          {familyCall?.message && <p role="status" className="text-emerald-700">{familyCall.message}</p>}
+          <p className="text-sm">Bolna AI places an instant voice call to your configured family/patient number.</p>
+          {familyCall?.loading && <p role="status">Placing Bolna AI call…</p>}
+          {familyCall?.message && <p role="status" className="text-emerald-700 font-semibold">{familyCall.message}</p>}
           {familyCall?.error && <p role="alert" className="text-red-700">{familyCall.error}</p>}
-          {familyCall?.error?.includes('family phone number') && <form className="space-y-2" onSubmit={e => {
+          {familyCall?.error?.includes('phone number') && <form className="space-y-2" onSubmit={e => {
             e.preventDefault();
             requestFamilyCall(familyPhone);
           }}>
             <label className="block text-sm font-bold">Family phone (international format)
-              <input required type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+91..." value={familyPhone}
+              <input required type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+919322154803" value={familyPhone}
                 onChange={e => setFamilyPhone(e.target.value)} className="block w-full border rounded-xl px-3 py-2 mt-1" />
             </label>
             <button type="submit" className="bg-[#5B2A86] text-white rounded-full px-4 py-2 font-bold">Connect call</button>
           </form>}
-          <p className="text-xs text-[#6E637E]">Trial calls require verified numbers and a valid Twilio voice caller ID.</p>
         </div>
       </Modal>
 

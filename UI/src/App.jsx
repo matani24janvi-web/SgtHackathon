@@ -216,13 +216,81 @@ function SharedReport({ token }) {
       .catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
   }, [token]);
-  return <main className="min-h-screen app-aura p-6">
-    <section className="max-w-xl mx-auto bg-white rounded-2xl p-6 space-y-3">
-      <h1 className="text-2xl font-bold">Shared health report</h1>
-      {error ? <p role="alert">{error}</p> : report ? <><p className="whitespace-pre-line">{report.summary}</p><p>{report.generatedAt}</p></> : <p>Loading report…</p>}
-      <a className="text-purple-800 underline" href="/">Open EasyCare</a>
-    </section>
-  </main>;
+
+  function handleSave() {
+    if (!report) return;
+    const content = `EasyCare Clinical Health Report\nGenerated: ${report.generatedAt || ''}\nAccess: ${report.accessType || 'VERIFIED'}\n\n${report.summary || ''}\n`;
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'EasyCare-Health-Report.txt';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  return (
+    <main className="min-h-screen app-aura p-4 sm:p-8 print:bg-white print:p-0">
+      <section className="max-w-3xl mx-auto bg-white rounded-3xl border border-[#EAE0F3] shadow-lg overflow-hidden print:shadow-none print:border-0">
+        <header className="bg-gradient-to-r from-[#5B2A86] to-[#3D1C5C] text-white px-6 py-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold">EasyCare Health Report</h1>
+            {report?.generatedAt && (
+              <p className="text-xs sm:text-sm text-purple-100 mt-0.5">
+                Generated: {new Date(report.generatedAt).toLocaleString()}
+              </p>
+            )}
+          </div>
+          <span className="text-xs font-bold uppercase tracking-wide bg-white/20 px-3 py-1 rounded-full">
+            Verified Records
+          </span>
+        </header>
+
+        {report && (
+          <div className="px-6 py-3 bg-[#FAF7FD] border-b border-[#EAE0F3] flex flex-wrap items-center justify-between gap-2 print:hidden">
+            <a className="text-sm font-semibold text-[#5B2A86] hover:underline" href="/">
+              ← Open EasyCare App
+            </a>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleSave}
+                className="rounded-full border border-[#D4C3E8] bg-white px-4 py-1.5 text-sm font-bold text-[#5B2A86] hover:bg-[#F5F0FA] cursor-pointer"
+              >
+                Save Report
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="rounded-full bg-[#5B2A86] px-4 py-1.5 text-sm font-bold text-white hover:bg-[#471E6B] cursor-pointer"
+              >
+                Print / Save PDF
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="p-6 space-y-4">
+          {error ? (
+            <p role="alert" className="text-red-700 font-medium">{error}</p>
+          ) : report ? (
+            <>
+              <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#6B5F7A]">
+                Clinical Summary &amp; Recorded Observations
+              </h2>
+              <article className="whitespace-pre-line leading-relaxed text-[15px] text-slate-800 bg-[#FCFBFE] border border-[#EFE7F7] rounded-2xl p-5">
+                {report.summary}
+              </article>
+              <p className="text-xs text-slate-500 pt-2 border-t border-slate-100">
+                Informational summary of verified records prepared by EasyCare. Please review with your clinician before making medical or dosage decisions.
+              </p>
+            </>
+          ) : (
+            <p className="text-slate-600">Loading report…</p>
+          )}
+        </div>
+      </section>
+    </main>
+  );
 }
 
 // Cheat: Demo samples have a synthetic file when the user chooses a sample instead of uploading one.

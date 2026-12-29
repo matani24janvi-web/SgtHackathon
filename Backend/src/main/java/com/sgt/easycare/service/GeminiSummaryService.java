@@ -23,9 +23,41 @@ public class GeminiSummaryService {
     private final ObjectMapper json;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     @Value("${gemini.api-key:}") private String key;
-    @Value("${gemini.model:gemini-2.5-flash}") private String model;
+    @Value("${gemini.model:gemini-3.5-flash-lite}") private String model;
 
     public GeminiSummaryService(ObjectMapper json) { this.json = json; }
+
+    // Translates an existing verified summary into Hindi or Marathi without changing facts or numbers.
+    public String translateText(String text, String targetLang) {
+        if (text == null || text.isBlank()) return "";
+        if (key == null || key.isBlank() || !model.matches("[a-zA-Z0-9._-]+")) return text;
+        String langName = "hi".equalsIgnoreCase(targetLang) ? "Hindi (Devanagari script)"
+                : "mr".equalsIgnoreCase(targetLang) ? "Marathi (Devanagari script)" : "English";
+        try {
+            String prompt = "Translate the following medical report summary into clear, simple, patient-friendly "
+                    + langName + ". Preserve all numbers, units, and medicine names accurately. Do not add diagnoses.\n\n" + text;
+            Map<String, Object> body = Map.of(
+                    "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt))))
+            );
+            HttpRequest request = HttpRequest.newBuilder(URI.create(
+                            "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .header("x-goog-api-key", key)
+                    .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) return text;
+            String translated = json.readTree(response.body()).path("candidates").path(0)
+                    .path("content").path("parts").path(0).path("text").asText().trim();
+            return translated.isBlank() ? text : translated;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return text;
+        } catch (Exception e) {
+            return text;
+        }
+    }
 
     // Only selected verified test fields are sent. Patient identifiers and documents stay local.
     public String summarize(List<Map<String, Object>> labs, String language, String fallback) {

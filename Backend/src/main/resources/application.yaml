@@ -42,4 +42,12 @@ easycare:
 
 gemini:
   api-key: ${GEMINI_API_KEY:}
-  model: ${GEMINI_MODEL:gemini-2.5-flash}
+  model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+
+ai-voice:
+  enabled: ${AI_VOICE_ENABLED:false}
+  call-key: ${AI_VOICE_CALL_KEY:}
+  allowed-phone: ${AI_VOICE_ALLOWED_PHONE:}
+  bland-api-key: ${BLAND_API_KEY:}
+  bolna-api-key: ${BOLNA_API_KEY:}
+  bolna-agent-id: ${BOLNA_AGENT_ID:}

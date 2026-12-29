@@ -97,9 +97,9 @@ export default function CaregiverDashboard({
 
   const navItems = [
     { id: 'home', label: t.overview, icon: Home },
-    { id: 'medicines', label: 'Doses', icon: Pill },
-    { id: 'insights', label: 'Insights', icon: Sparkles },
-    { id: 'family', label: 'Family', icon: Users },
+    { id: 'medicines', label: t.doses, icon: Pill },
+    { id: 'insights', label: t.reports, icon: Sparkles },
+    { id: 'family', label: t.family, icon: Users },
   ];
 
   // Cheat: Links another family member with consent-based view-only permissions.
@@ -121,7 +121,7 @@ export default function CaregiverDashboard({
               <span className="w-10 h-10 rounded-full bg-[#EDE3F7] text-[#5B2A86] font-extrabold flex items-center justify-center shrink-0">{caregiverFirst[0]}</span>
               <span className="min-w-0">
                 <span className="block text-[15px] font-extrabold truncate">{caregiverName || 'Caregiver'}</span>
-                <span className="block text-xs text-[#6E637E]">Caregiver workspace</span>
+                <span className="block text-xs text-[#6E637E]">{t.caregiverWorkspace}</span>
               </span>
             </button>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -138,14 +138,14 @@ export default function CaregiverDashboard({
         </header>
         <main className="px-4 pt-4 space-y-5 flex-1" style={{ paddingBottom: 'calc(6rem + env(safe-area-inset-bottom, 0px))' }}>
           <section className="rounded-2xl border border-[#E8DDF1] bg-white p-4" aria-label="Family members">
-            <h2 className="text-lg font-extrabold text-[#2E1749]">Family</h2>
+            <h2 className="text-lg font-extrabold text-[#2E1749]">{t.family}</h2>
             <div className="mt-3 flex gap-4 overflow-x-auto pb-1">
               {patients.map(p => {
                 const progress = calculateAdherence(p.medicines);
                 const next = p.medicines.find(m => m.status === 'pending' || m.status === 'snoozed');
                 const missed = p.medicines.some(m => m.status === 'missed' || m.status === 'skipped');
-                const status = missed ? 'Dose needs review' : next ? 'Dose at ' + next.time
-                  : progress.total ? progress.taken + ' taken' : 'No doses yet';
+                const status = missed ? t.doseNeedsReview : next ? `${next.time}`
+                  : progress.total ? `${progress.taken} ${t.taken}` : t.noDosesYet;
                 return <button key={p.id} type="button" aria-pressed={p.id === patient.id}
                   onClick={() => onSelectPatient(p.id)}
                   className="w-[72px] shrink-0 flex flex-col items-center text-center gap-1 rounded-xl focus-visible:outline-2 focus-visible:outline-[#5B2A86]">
@@ -157,8 +157,8 @@ export default function CaregiverDashboard({
               <button type="button" onClick={() => setShowAddPatient(true)} aria-label="Add family patient profile"
                 className="w-[64px] shrink-0 flex flex-col items-center gap-1 rounded-xl">
                 <span className="w-14 h-14 rounded-full bg-[#F2EAF9] text-[#5B2A86] flex items-center justify-center"><Plus className="w-6 h-6" /></span>
-                <span className="text-sm font-bold text-[#5B2A86]">Add</span>
-                <span className="text-[11px] text-[#6E637E]">Patient</span>
+                <span className="text-sm font-bold text-[#5B2A86]">{t.addShort}</span>
+                <span className="text-[11px] text-[#6E637E]">{t.patientShort}</span>
               </button>
             </div>
           </section>
@@ -166,35 +166,35 @@ export default function CaregiverDashboard({
           <>
             <div>
               <h1 className="text-[26px] font-extrabold tracking-tight leading-tight">{t.goodMorning}, <span className="text-[#5B2A86]">{caregiverFirst}</span></h1>
-              <p className="text-sm text-[#665C75] mt-1">Here is your family care overview.</p>
+              <p className="text-sm text-[#665C75] mt-1">{t.familyOverviewSub}</p>
             </div>
             <section className="rounded-[24px] bg-gradient-to-br from-[#613091] via-[#51247D] to-[#3B1760] p-4 text-white shadow-[0_14px_32px_-14px_rgba(68,26,110,0.55)]">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="inline-flex px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold tracking-wider">TODAY • {dateLabel}</span>
-                  <p className="mt-3 text-[28px] font-extrabold leading-tight">{totalTaken} of {totalDoses}</p>
-                  <p className="text-sm text-purple-100">family doses taken</p>
+                  <span className="inline-flex px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold tracking-wider">{t.todayLabel} • {dateLabel}</span>
+                  <p className="mt-3 text-[28px] font-extrabold leading-tight">{totalTaken} / {totalDoses}</p>
+                  <p className="text-sm text-purple-100">{t.familyDosesTaken}</p>
                 </div>
                 <img src="/pillbox-3d.jpg" alt="" className="w-20 h-20 object-contain shrink-0 [mask-image:radial-gradient(ellipse_at_center,black_52%,transparent_98%)]" />
               </div>
               <div className="mt-3 h-2 rounded-full bg-white/25 overflow-hidden"><div className="h-full rounded-full bg-white" style={{width: familyPct + '%'}} /></div>
               <div className="mt-4 bg-white text-[#1E172E] rounded-2xl p-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#6E637E]">{nextFamilyDose ? 'Next dose' : 'Family schedule'}</p>
-                  <p className="text-sm font-extrabold break-words">{nextFamilyDose ? nextFamilyDose.name : 'No pending doses'}</p>
+                  <p className="text-xs font-bold text-[#6E637E]">{nextFamilyDose ? t.nextDose : t.familySchedule}</p>
+                  <p className="text-sm font-extrabold break-words">{nextFamilyDose ? nextFamilyDose.name : t.noPendingDoses}</p>
                   {nextFamilyDose && <p className="text-xs text-[#6E637E]">{nextFamilyDose.patientFirst} · {nextFamilyDose.time}</p>}
                 </div>
-                {nextFamilyDose && <button type="button" onClick={() => onDoseAction(nextFamilyDose.patientId, nextFamilyDose.id, 'taken')} className="rounded-full bg-[#5B2A86] px-3 py-2 text-xs font-bold text-white shrink-0">Mark taken</button>}
+                {nextFamilyDose && <button type="button" onClick={() => onDoseAction(nextFamilyDose.patientId, nextFamilyDose.id, 'taken')} className="rounded-full bg-[#5B2A86] px-3 py-2 text-xs font-bold text-white shrink-0">{t.markTaken}</button>}
               </div>
             </section>
             <section className="space-y-2.5">
-              <h2 className="text-lg font-extrabold">Care actions</h2>
+              <h2 className="text-lg font-extrabold">{t.careActions}</h2>
               <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { label: 'Record voice', icon: Sparkles, action: () => setActiveTab('medicines') },
-                  { label: 'Upload report', icon: UploadCloud, action: () => setShowUpload(true) },
-                  { label: 'Health report', icon: FileBarChart2, action: () => setShowReport(true) },
-                  { label: 'Emergency contacts', icon: Phone, action: () => setShowSOS(true) }
+                  { label: t.recordVoice, icon: Sparkles, action: () => setActiveTab('medicines') },
+                  { label: t.uploadShort, icon: UploadCloud, action: () => setShowUpload(true) },
+                  { label: t.generateReport, icon: FileBarChart2, action: () => setShowReport(true) },
+                  { label: t.emergencyContacts, icon: Phone, action: () => setShowSOS(true) }
                 ].map(({label, icon: Icon, action}) => (
                   <button key={label} type="button" onClick={action} className="bg-white border border-[#E8DDF1] rounded-2xl p-3 text-left flex flex-col gap-2 min-h-[86px]">
                     <span className="w-8 h-8 rounded-xl bg-[#F1E8F9] text-[#5B2A86] flex items-center justify-center"><Icon className="w-4 h-4" /></span>
@@ -204,7 +204,7 @@ export default function CaregiverDashboard({
               </div>
             </section>
             <section className="space-y-2.5">
-              <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">Family patients</h2><button type="button" onClick={() => setShowAddPatient(true)} className="text-sm font-bold text-[#5B2A86]">Add patient</button></div>
+              <div className="flex items-center justify-between"><h2 className="text-lg font-extrabold">{t.familyPatients}</h2><button type="button" onClick={() => setShowAddPatient(true)} className="text-sm font-bold text-[#5B2A86]">{t.addPatient}</button></div>
               {patients.map(p => {
                 const adherence = calculateAdherence(p.medicines);
                 return <button key={p.id} type="button" onClick={() => onSelectPatient(p.id)} className={`w-full rounded-2xl border p-3 flex items-center gap-3 text-left ${p.id === patient.id ? 'border-[#BFA4DE] bg-[#F5EDFC]' : 'border-[#E8DDF1] bg-white'}`}>
@@ -293,12 +293,12 @@ export default function CaregiverDashboard({
 
         {activeTab === 'family' && (
           <div className="grid grid-cols-1 gap-4">
-            <InstallAppCard />
-            <SupportCommunity caregiverId={caregiverId} />
+            <InstallAppCard lang={lang} />
+            <SupportCommunity caregiverId={caregiverId} lang={lang} />
             <Card className="space-y-3">
               <h3 className="text-lg font-extrabold text-[#1F1630] flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-[#0E7C52]" />
-                Linked Caregivers & Consent
+                {t.linkedCaregivers}
               </h3>
               <div className="space-y-2">
                 {patient.caregivers.map((c, idx) => (
@@ -324,14 +324,14 @@ export default function CaregiverDashboard({
                 <label className="flex gap-2 text-xs"><input type="checkbox" checked={linkConsent}
                   onChange={e => setLinkConsent(e.target.checked)} /> Patient consents to view access</label>
                 <Button type="submit" size="sm" disabled={!linkConsent}>
-                  Link caregiver
+                  {t.linkCaregiver}
                 </Button>
               </form>
             </Card>
 
             <Card className="space-y-3">
               <h3 className="text-lg font-extrabold text-[#1F1630]">
-                Doctor & Emergency Contacts
+                {t.doctorEmergencyContacts}
               </h3>
               {patient.doctor?.name && (
                 <div className="p-3 rounded-2xl bg-[#EBF8F2] border border-[#C6EBD8] flex items-center justify-between">

@@ -44,9 +44,10 @@ export default function ProfileReportQr({ patientId, onGenerateReport, onShareRe
       const link = new URL(share);
       const token = link.searchParams.get('share');
       if (!token) throw new Error('The share link did not contain a token.');
-      setUrl(origin === lanOrigin
+      const qrUrl = origin === lanOrigin
         ? origin + '/api/shared-reports/view/' + encodeURIComponent(token)
-        : origin + '/?share=' + encodeURIComponent(token));
+        : origin + '/?share=' + encodeURIComponent(token);
+      setUrl(qrUrl);
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
   }
@@ -63,7 +64,7 @@ export default function ProfileReportQr({ patientId, onGenerateReport, onShareRe
       </label>
       {local ? <p className="text-sm text-amber-800">This address works only on this computer. Enter a reachable website address for Google Lens.</p>
         : <p className="text-sm text-[#6B5F7A]">{base === lanOrigin
-          ? 'For phone scanning, connect to the same Wi-Fi. Windows Firewall must allow backend access.'
+          ? 'Public / LAN address ready for phone QR scanning.'
           : 'Use the public EasyCare website address for phone scanning.'}</p>}
       <button type="button" disabled={busy} onClick={generate}
         className="rounded-full bg-[#5B2A86] px-4 py-2 text-white font-bold disabled:opacity-60">
@@ -72,7 +73,9 @@ export default function ProfileReportQr({ patientId, onGenerateReport, onShareRe
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {url && <div className="flex flex-col items-start gap-2">
         <ReportQrCode value={url} />
-        <a href={url} target="_blank" rel="noreferrer" className="text-sm text-[#5B2A86] underline">Open shared report</a>
+        <a href={url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#5B2A86] underline">
+          Open shared report (with Save &amp; Print)
+        </a>
       </div>}
     </div>
   </Card>;

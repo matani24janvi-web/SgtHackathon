@@ -6,31 +6,38 @@ import org.springframework.beans.factory.annotation.Autowired;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/documents/{documentId}/extraction")
 public class ExtractionController {
     @Autowired
     ExtractionService extractionService;
 
+    // Direct Gemini OCR scan for uploaded PDFs and images.
+    @PostMapping(value = "/api/documents/ocr-scan", consumes = "multipart/form-data")
+    public ResponseEntity<?> scanFile(@RequestParam("file") MultipartFile file,
+                                      @RequestParam(value = "docType", defaultValue = "Lab Report") String docType) {
+        return ResponseEntity.ok(extractionService.scanUploadedFile(file, docType));
+    }
+
     // Cheat: Upload flow asks the service to start extraction; provider setup is handled below the controller.
-    @PostMapping("/run")
+    @PostMapping("/api/documents/{documentId}/extraction/run")
     public ResponseEntity<?> startExtraction(@PathVariable String documentId) {
         return ResponseEntity.ok(extractionService.startExtraction(documentId));
     }
 
     // Cheat: Review screen asks for extracted candidates and confidence flags; the service will return them without guessing values.
-    @GetMapping
+    @GetMapping("/api/documents/{documentId}/extraction")
     public ResponseEntity<?> getExtraction(@PathVariable String documentId) {
         return ResponseEntity.ok(extractionService.getReview(documentId));
     }
 
     // Cheat: User corrections and confirmation come here; the service will save only the confirmed fields.
-    @PutMapping("/confirm")
+    @PutMapping("/api/documents/{documentId}/extraction/confirm")
     public ResponseEntity<?> confirmExtraction(@PathVariable String documentId,
-                                                                  @Valid @RequestBody ExtractionConfirmRequestDTO request) {
+                                               @Valid @RequestBody ExtractionConfirmRequestDTO request) {
         return ResponseEntity.ok(extractionService.confirm(documentId, request));
     }
 }

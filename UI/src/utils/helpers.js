@@ -1,22 +1,37 @@
+let activeAudio = null;
+
 // Cheat: Speaks any text aloud in English, Hindi, or Marathi with selectable speed and completion callback.
 export function speakText(text, lang = 'en', options = {}) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return false;
-  }
+  if (typeof window === 'undefined') return false;
   const { rate = 0.88, onEnd, onError, cancelPrevious = true } = options;
-  if (cancelPrevious) window.speechSynthesis.cancel();
+  if (cancelPrevious) stopSpeaking();
 
-  const utterance = new SpeechSynthesisUtterance(text);
   const langMap = { en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN' };
   const targetLang = langMap[lang] || 'en-IN';
-  utterance.lang = targetLang;
-
-  // Pick the closest installed voice (falls back cleanly if mr-IN isn't installed)
-  const voices = window.speechSynthesis.getVoices?.() || [];
+  const voices = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices?.() || []) : [];
   const exact = voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase());
   const prefix = voices.find((v) => v.lang.toLowerCase().startsWith(lang));
-  if (exact || prefix) utterance.voice = exact || prefix;
+  const matchedVoice = exact || prefix;
 
+  // If browser lacks a Hindi/Marathi voice (common on Windows), play audio from backend /api/tts.
+  if ((lang === 'hi' || lang === 'mr') && !matchedVoice) {
+    try {
+      const audio = new Audio(`/api/tts?lang=${encodeURIComponent(lang)}&text=${encodeURIComponent(String(text || '').slice(0, 200))}`);
+      audio.playbackRate = Math.max(0.7, Math.min(1.3, rate + 0.1));
+      activeAudio = audio;
+      if (onEnd) audio.onended = () => { if (activeAudio === audio) activeAudio = null; onEnd(); };
+      if (onError) audio.onerror = (e) => { if (activeAudio === audio) activeAudio = null; onError(e); };
+      audio.play().catch((e) => { if (onError) onError(e); });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  if (!('speechSynthesis' in window)) return false;
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = targetLang;
+  if (matchedVoice) utterance.voice = matchedVoice;
   utterance.rate = rate;
   utterance.pitch = 1;
   if (onEnd) utterance.onend = onEnd;
@@ -27,6 +42,15 @@ export function speakText(text, lang = 'en', options = {}) {
 
 // Cheat: Stops any ongoing voice read-aloud immediately.
 export function stopSpeaking() {
+  if (activeAudio) {
+    try {
+      activeAudio.pause();
+      activeAudio.currentTime = 0;
+    } catch {
+      /* ignore */
+    }
+    activeAudio = null;
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }

@@ -44,3 +44,4 @@ Thumbs.db
 **/credentials.*
 **/application-local.*
 **/application-secrets.*
+/Backend/config/application.yaml

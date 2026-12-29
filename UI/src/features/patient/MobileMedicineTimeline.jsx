@@ -471,6 +471,33 @@ export default function MobileMedicineTimeline({
               </button>
             </div>
 
+            <div className="rounded-xl bg-white/90 border border-[#EBD2A3] p-2.5 space-y-1.5">
+              <p className="text-[11px] font-extrabold uppercase tracking-wide text-[#7A440E]">
+                Essential Medicines for {eventReason} ({essentialCount})
+              </p>
+              {medicines.filter(checkEssential).length === 0 ? (
+                <p className="text-xs text-[#6B5F7A]">
+                  No medicines tagged essential yet. Tap the star/essential tag on any medicine above.
+                </p>
+              ) : (
+                <ul className="space-y-1">
+                  {medicines.filter(checkEssential).map((m) => (
+                    <li
+                      key={m.id}
+                      className="flex items-center justify-between text-xs bg-[#FFF9EC] rounded-lg px-2.5 py-1.5 border border-[#F3DFB8]"
+                    >
+                      <span className="font-bold text-[#1E172E]">
+                        {m.name} {m.dosage ? `· ${m.dosage}` : ''}
+                      </span>
+                      <span className="text-[#7A440E] font-semibold">
+                        {m.slot} {m.time ? `(${m.time})` : ''}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
             <p className="text-[11px] text-[#7A440E] flex items-start gap-1.5 leading-snug bg-white/75 rounded-xl p-2 border border-[#F0D9AD]">
               <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#B45309]" />
               <span>
