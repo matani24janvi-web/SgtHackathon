@@ -4,8 +4,10 @@
 
 ## Live Deployment
 
-- **Railway App URL:** `<ADD_YOUR_RAILWAY_UI_URL_HERE>` *(see [Railway Deployment Guide](docs/railway-deploy.md) for the 3-service MySQL + Backend + UI setup)*
+- **Live App (UI):** https://easycare-ui.onrender.com
+- **Backend API:** https://easycare-backend-l4z0.onrender.com
 - **Repository:** https://github.com/matani24janvi-web/SgtHackathon
+- **Demo Accounts:** Caregiver `yami.khan@example.test` | Patients `suhani.shah@example.test`, `meera.shah@example.test`, `rajesh.shah@example.test` | Password: `EasyCareDemo123!`
 
 ---
 
