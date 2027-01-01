@@ -14,7 +14,7 @@ export default function PatientLoginPage({
   onLogin,
   onSetup,
 }) {
-  const [loginId, setLoginId] = useState('aarav.patient@example.test');
+  const [loginId, setLoginId] = useState('suhani.shah@example.test');
   const [pin, setPin] = useState('EasyCareDemo123!');
   const [setupEmail, setSetupEmail] = useState('');
   const [setupPassword, setSetupPassword] = useState('');

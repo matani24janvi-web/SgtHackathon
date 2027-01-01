@@ -13,11 +13,11 @@ export default function CaregiverAuthPage({
   onAuthenticate,
 }) {
   const [mode, setMode] = useState('login');
-  const [caregiverName, setCaregiverName] = useState('Vivan Sharma');
-  const [email, setEmail] = useState('priya.sharma@demo.com');
+  const [caregiverName, setCaregiverName] = useState('Yami Khan');
+  const [email, setEmail] = useState('yami.khan@example.test');
   const [phone, setPhone] = useState('+91 98765 43210');
   const [familyRole, setFamilyRole] = useState('Primary Caregiver');
-  const [password, setPassword] = useState('easycare123');
+  const [password, setPassword] = useState('EasyCareDemo123!');
   const [patientName, setPatientName] = useState('');
   const [patientAge, setPatientAge] = useState('');
 
