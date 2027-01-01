@@ -8,7 +8,11 @@ export default defineConfig(({ mode }) => {
   const proxy = { '/api': { target: env.VITE_BACKEND_URL || 'http://localhost:8081', changeOrigin: true } };
   return {
     plugins: [react(), tailwindcss()],
-    server: { proxy },
+    server: {
+      host: '0.0.0.0',
+      allowedHosts: ['reputably-survey-legacy.ngrok-free.dev'],
+      proxy,
+    },
     preview: { proxy },
   };
 });
